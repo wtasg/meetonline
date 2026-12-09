@@ -1,7 +1,7 @@
 import { getUserAccountByUsername } from "./user_account.js";
 import { userProfileKeyMap, UserProfileModel } from "../models/userProfileModel.js";
 
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 
 /**
  *
@@ -12,14 +12,14 @@ async function getUserProfileByUsername(username) {
     try {
         const q1 = "SELECT * FROM public.user_account WHERE username = $1";
         const v1 = [username];
-        const r1 = await pool.query(q1, v1);
+        const r1 = await dbQuery(q1, v1);
         if (r1.rowCount === 0) {
             return UserProfileModel.null();
         }
         const id = r1.rows[0].id;
         const q2 = "SELECT * from public.user_profile WHERE user_id = $1";
         const v2 = [id];
-        const r2 = await pool.query(q2, v2);
+        const r2 = await dbQuery(q2, v2);
         if (r2.rowCount === 0) {
             const q3 =
                 `INSERT INTO public.user_profile
@@ -28,12 +28,12 @@ async function getUserProfileByUsername(username) {
                 ($1, $2, $3, $4, $5, $6, $7)
             `;
             const v3 = [id, "", username, "", "", "", ""];
-            await pool.query(q3, v3);
+            await dbQuery(q3, v3);
         }
         const id2 = r1.rows[0].id;
         const q4 = "SELECT * from public.user_profile WHERE user_id = $1";
         const v4 = [id2];
-        const r4 = await pool.query(q4, v4);
+        const r4 = await dbQuery(q4, v4);
         return UserProfileModel.fromDatabaseRow(r4.rows[0]);
 
     } catch (err) {
@@ -68,13 +68,13 @@ async function updateUserProfile(username, key, value) {
                 ($1, $2, $3, $4, $5, $6, $7)
             `;
             const v1 = [id, "", username, "", "", "", ""];
-            await pool.query(q1, v1);
+            await dbQuery(q1, v1);
         }
         // security issue
 
         const q2 = `UPDATE public.user_profile SET ${key} = $1 WHERE user_id = ${id}`;
         const v2 = [value];
-        await pool.query(q2, v2);
+        await dbQuery(q2, v2);
 
         return true;
     }
@@ -100,7 +100,7 @@ async function deleteUserProfile(userProfileId) {
             WHERE id = $1
         `;
         const values = [userProfileId];
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
         return res.rowCount > 0;
     } catch (err) {
         console.error("ERROR: deleteUserProfile");
@@ -118,7 +118,7 @@ async function hardDeleteUserProfile(userProfileId) {
     try {
         const query = "DELETE FROM public.user_profile WHERE id = $1";
         const values = [userProfileId];
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
         return res.rowCount > 0;
     } catch (err) {
         console.error("ERROR: hardDeleteUserProfile");
@@ -135,7 +135,7 @@ async function hardDeleteUserProfile(userProfileId) {
 async function getUserProfileByUserId(userId) {
     try {
         const query = "SELECT * FROM public.user_profile WHERE user_id = $1";
-        const result = await pool.query(query, [userId]);
+        const result = await dbQuery(query, [userId]);
         if (result.rowCount === 0) {
             return UserProfileModel.null();
         }
@@ -155,7 +155,7 @@ async function getUserProfileByUserId(userId) {
 async function getUserProfileById(profileId) {
     try {
         const query = "SELECT * FROM public.user_profile WHERE id = $1";
-        const result = await pool.query(query, [profileId]);
+        const result = await dbQuery(query, [profileId]);
         if (result.rowCount === 0) {
             return UserProfileModel.null();
         }

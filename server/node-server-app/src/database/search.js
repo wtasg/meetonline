@@ -1,4 +1,4 @@
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 import { UserProfileModel } from "../models/userProfileModel.js";
 import { EventModel } from "../models/eventModel.js";
 import { GroupModel } from "../models/groupModel.js";
@@ -26,7 +26,7 @@ async function searchUserProfiles(searchTerm, options = {}) {
             LIMIT $3 OFFSET $4
         `;
         const values = [`%${searchTerm}%`, searchTerm, safeLimit, safeOffset];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
 
         if (result.rowCount === 0) {
             return [];
@@ -68,7 +68,7 @@ async function searchEvents(searchTerm, options = {}) {
             LIMIT $3 OFFSET $4
         `;
         const values = [`%${searchTerm}%`, searchTerm, safeLimit, safeOffset];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
 
         if (result.rowCount === 0) {
             return [];
@@ -111,7 +111,7 @@ async function searchGroups(searchTerm, options = {}) {
             LIMIT $3 OFFSET $4
         `;
         const values = [`%${searchTerm}%`, searchTerm, safeLimit, safeOffset];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
 
         if (result.rowCount === 0) {
             return [];

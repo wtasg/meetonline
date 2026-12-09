@@ -1,4 +1,4 @@
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 import { AttendanceModel } from "../models/attendanceModel.js";
 import { randomUUID } from "crypto";
 
@@ -19,7 +19,7 @@ async function createAttendance(eventId) {
         SET start_token = $2, mid_token = $3, end_token = $4, modified_at = CURRENT_TIMESTAMP
         RETURNING *
     `;
-    const result = await pool.query(query, [eventId, startToken, midToken, endToken]);
+    const result = await dbQuery(query, [eventId, startToken, midToken, endToken]);
     return AttendanceModel.fromDatabaseRow(result.rows[0]);
 }
 
@@ -30,7 +30,7 @@ async function createAttendance(eventId) {
  */
 async function getAttendanceByEventId(eventId) {
     const query = "SELECT * FROM event_attendance WHERE event_id = $1";
-    const result = await pool.query(query, [eventId]);
+    const result = await dbQuery(query, [eventId]);
     if (result.rows.length === 0) {
         return null;
     }
@@ -89,7 +89,7 @@ async function markPresent(eventId, phase, userProfileId, token) {
         WHERE event_id = $1
         RETURNING *
     `;
-    const result = await pool.query(query, [eventId, updatedPresent]);
+    const result = await dbQuery(query, [eventId, updatedPresent]);
     return {
         success: true,
         message: "Marked present successfully",
@@ -150,7 +150,7 @@ async function getAttendees(eventId) {
  */
 async function hasAttendance(eventId) {
     const query = "SELECT COUNT(*) as count FROM event_attendance WHERE event_id = $1";
-    const result = await pool.query(query, [eventId]);
+    const result = await dbQuery(query, [eventId]);
     return parseInt(result.rows[0].count, 10) > 0;
 }
 

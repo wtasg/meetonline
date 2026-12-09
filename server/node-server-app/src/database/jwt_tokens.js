@@ -1,4 +1,4 @@
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 import { JwtTokenModel } from "../models/jwtTokenModel.js";
 
 /**
@@ -18,7 +18,7 @@ async function createJwtTokenPair(userId, accessToken, refreshToken, accessToken
             RETURNING *
         `;
         const values = [userId, accessToken, refreshToken, accessTokenExpiresAt, refreshTokenExpiresAt];
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
         
         if (res.rows.length === 0) {
             return JwtTokenModel.null();
@@ -40,7 +40,7 @@ async function getJwtTokenByAccessToken(accessToken) {
     try {
         const query = "SELECT * FROM jwt_tokens WHERE access_token = $1 AND is_revoked = false";
         const values = [accessToken];
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
         
         if (res.rows.length === 0) {
             return JwtTokenModel.null();
@@ -62,7 +62,7 @@ async function getJwtTokenByRefreshToken(refreshToken) {
     try {
         const query = "SELECT * FROM jwt_tokens WHERE refresh_token = $1 AND is_revoked = false";
         const values = [refreshToken];
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
         
         if (res.rows.length === 0) {
             return JwtTokenModel.null();
@@ -88,7 +88,7 @@ async function revokeJwtToken(tokenId) {
             WHERE id = $1
         `;
         const values = [tokenId];
-        await pool.query(query, values);
+        await dbQuery(query, values);
         return true;
     } catch (error) {
         console.error("Error revoking JWT token:", error);
@@ -109,7 +109,7 @@ async function revokeAllJwtTokensForUser(userId) {
             WHERE user_id = $1 AND is_revoked = false
         `;
         const values = [userId];
-        await pool.query(query, values);
+        await dbQuery(query, values);
         return true;
     } catch (error) {
         console.error("Error revoking all JWT tokens for user:", error);
@@ -127,7 +127,7 @@ async function deleteExpiredJwtTokens() {
             DELETE FROM jwt_tokens 
             WHERE refresh_token_expires_at < CURRENT_TIMESTAMP
         `;
-        const res = await pool.query(query);
+        const res = await dbQuery(query);
         return res.rowCount || 0;
     } catch (error) {
         console.error("Error deleting expired JWT tokens:", error);

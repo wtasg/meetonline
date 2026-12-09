@@ -1,5 +1,5 @@
 import { GroupModel } from "../models/groupModel.js";
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 
 /**
  * Create a new group
@@ -21,7 +21,7 @@ async function createGroup({ userProfileId, groupName, description = "", isPubli
             RETURNING *
         `;
         const values = [userProfileId, groupName, description, isPublic, "", tags, categories];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
         
         if (result.rowCount === 0) {
             return GroupModel.null();
@@ -43,7 +43,7 @@ async function getGroupById(groupId) {
     try {
         const query = "SELECT * FROM public.\"group\" WHERE id = $1 AND is_deleted = false";
         const values = [groupId];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
         
         if (result.rowCount === 0) {
             return GroupModel.null();
@@ -69,7 +69,7 @@ async function getGroupsByUserProfileId(userProfileId) {
             ORDER BY created_at DESC
         `;
         const values = [userProfileId];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
         
         if (result.rowCount === 0) {
             return [];
@@ -98,7 +98,7 @@ async function searchGroupsByName(searchTerm) {
             ORDER BY created_at DESC
         `;
         const values = [`%${searchTerm}%`];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
         
         if (result.rowCount === 0) {
             return [];
@@ -146,7 +146,7 @@ async function updateGroup(groupId, updates) {
             RETURNING *
         `;
         
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
         
         if (result.rowCount === 0) {
             return GroupModel.null();
@@ -174,7 +174,7 @@ async function deleteGroup(groupId) {
             WHERE id = $1
         `;
         const values = [groupId];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
         
         return result.rowCount > 0;
     } catch (error) {
@@ -192,7 +192,7 @@ async function hardDeleteGroup(groupId) {
     try {
         const query = "DELETE FROM public.\"group\" WHERE id = $1";
         const values = [groupId];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
         
         return result.rowCount > 0;
     } catch (error) {
@@ -234,7 +234,7 @@ async function addGroupMember(groupId, userProfileId) {
             RETURNING *
         `;
         const values = [JSON.stringify(members), groupId];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
         
         if (result.rowCount === 0) {
             return GroupModel.null();
@@ -278,7 +278,7 @@ async function removeGroupMember(groupId, userProfileId) {
             RETURNING *
         `;
         const values = [JSON.stringify(members), groupId];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
         
         if (result.rowCount === 0) {
             return GroupModel.null();
@@ -335,7 +335,7 @@ async function getLatestGroups() {
             ORDER BY created_at DESC
             LIMIT 30
         `;
-        const res = await pool.query(query);
+        const res = await dbQuery(query);
         return res.rows.map(row => ({
             id: String(row.id),
             groupName: row.group_name,
@@ -365,7 +365,7 @@ async function getLatestGroupsForUser() {
             ORDER BY created_at DESC
             LIMIT 30
         `;
-        const res = await pool.query(query);
+        const res = await dbQuery(query);
         return res.rows.map(GroupModel.fromDatabaseRow);
     } catch (err) {
         console.error("ERROR: getLatestGroupsForUser");

@@ -1,5 +1,5 @@
 import { UserAccountModel } from "../models/userAccountModel.js";
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 
 /**
  * Fetches a user account by username.
@@ -10,7 +10,7 @@ async function getUserAccountByUsername(username) {
     try {
         const query = "SELECT * FROM user_account WHERE username = $1";
         const values = [username];
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
         return UserAccountModel.fromDatabaseRow(res.rows[0]);
     }
     catch (error) {
@@ -32,7 +32,7 @@ async function createUserAccount(username, password, salt) {
         VALUES ($1, $2, $3, true, false, false, false)
         RETURNING *`;
     const values = [username, password, salt];
-    const res = await pool.query(query, values);
+    const res = await dbQuery(query, values);
     return UserAccountModel.fromDatabaseRow(res.rows[0]);
 }
 
@@ -60,7 +60,7 @@ async function updateUserAccountStatus(userId, updates) {
         WHERE id = $${index}
         RETURNING *`;
 
-    const res = await pool.query(query, values);
+    const res = await dbQuery(query, values);
     return UserAccountModel.fromDatabaseRow(res.rows[0]);
 }
 
@@ -78,7 +78,7 @@ async function deleteUserAccount(userId) {
         WHERE id = $1
     `;
     const values = [userId];
-    await pool.query(query, values);
+    await dbQuery(query, values);
 }
 
 /**
@@ -89,7 +89,7 @@ async function deleteUserAccount(userId) {
 async function hardDeleteUserAccount(userId) {
     const query = "DELETE FROM user_account WHERE id = $1";
     const values = [userId];
-    await pool.query(query, values);
+    await dbQuery(query, values);
 }
 
 /**
@@ -100,7 +100,7 @@ async function hardDeleteUserAccount(userId) {
 async function blockUserAccount(userId) {
     const query = "UPDATE user_account SET is_blocked = true, modified_at = CURRENT_TIMESTAMP WHERE id = $1";
     const values = [userId];
-    await pool.query(query, values);
+    await dbQuery(query, values);
 }
 
 /**
@@ -111,7 +111,7 @@ async function blockUserAccount(userId) {
 async function unblockUserAccount(userId) {
     const query = "UPDATE user_account SET is_blocked = false, modified_at = CURRENT_TIMESTAMP WHERE id = $1";
     const values = [userId];
-    await pool.query(query, values);
+    await dbQuery(query, values);
 }
 
 export { getUserAccountByUsername, createUserAccount, updateUserAccountStatus, deleteUserAccount, hardDeleteUserAccount, blockUserAccount, unblockUserAccount };

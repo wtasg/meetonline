@@ -1,4 +1,4 @@
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 
 /**
  * Create a pending deletion record
@@ -35,7 +35,7 @@ async function createPendingDeletion({ entityType, entityId, userProfileId, days
         `;
 
         const values = [entityType, entityId, userProfileId, scheduledDeletionAt.toISOString()];
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
 
         if (!res || res.rowCount === 0) return null;
         return res.rows[0];
@@ -60,7 +60,7 @@ async function getDuePendingDeletions() {
             ORDER BY scheduled_deletion_at ASC
         `;
 
-        const res = await pool.query(query);
+        const res = await dbQuery(query);
         return res.rows || [];
     } catch (err) {
         console.error("ERROR: getDuePendingDeletions");
@@ -83,7 +83,7 @@ async function markPendingDeletionAsProcessed(id) {
             RETURNING id
         `;
 
-        const res = await pool.query(query, [id]);
+        const res = await dbQuery(query, [id]);
         return res.rowCount > 0;
     } catch (err) {
         console.error("ERROR: markPendingDeletionAsProcessed");
@@ -107,7 +107,7 @@ async function cancelPendingDeletion(entityType, entityId) {
               AND is_processed = false
         `;
 
-        const res = await pool.query(query, [entityType, entityId]);
+        const res = await dbQuery(query, [entityType, entityId]);
         return res.rowCount > 0;
     } catch (err) {
         console.error("ERROR: cancelPendingDeletion");
@@ -131,7 +131,7 @@ async function getPendingDeletionsByUserProfileId(userProfileId) {
             ORDER BY scheduled_deletion_at ASC
         `;
 
-        const res = await pool.query(query, [userProfileId]);
+        const res = await dbQuery(query, [userProfileId]);
         return res.rows || [];
     } catch (err) {
         console.error("ERROR: getPendingDeletionsByUserProfileId");

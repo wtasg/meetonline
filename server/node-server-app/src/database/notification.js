@@ -1,4 +1,4 @@
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 import { NotificationModel } from "../models/notificationModel.js";
 
 /**
@@ -10,7 +10,7 @@ async function getNotificationById(id) {
     try {
         const query = "SELECT * FROM public.user_notifications WHERE id = $1 AND is_deleted = false";
         const value = [id];
-        const res = await pool.query(query, value);
+        const res = await dbQuery(query, value);
         if (res.rowCount === 0) {
             return null;
         }
@@ -73,7 +73,7 @@ async function listNotificationsByUserProfileId(userProfileId, options = {}) {
 
         values.push(limit, offset);
 
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
 
         return res.rows.map(NotificationModel.fromDatabaseRow);
     } catch (err) {
@@ -142,7 +142,7 @@ async function createNotification(payload) {
             RETURNING *;
         `;
 
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
         if (!res || res.rowCount === 0) return null;
         return NotificationModel.fromDatabaseRow(res.rows[0]);
 
@@ -169,7 +169,7 @@ async function markNotificationAsRead(id) {
             RETURNING *
         `;
 
-        const res = await pool.query(query, [id]);
+        const res = await dbQuery(query, [id]);
 
         if (!res || res.rowCount === 0) return null;
         return NotificationModel.fromDatabaseRow(res.rows[0]);
@@ -196,7 +196,7 @@ async function markAllNotificationsAsRead(userProfileId) {
             WHERE user_profile_id = $1 AND is_read = false AND is_deleted = false
         `;
 
-        const res = await pool.query(query, [userProfileId]);
+        const res = await dbQuery(query, [userProfileId]);
         return res.rowCount > 0;
 
     } catch (err) {
@@ -220,7 +220,7 @@ async function deleteNotification(id) {
             RETURNING id
         `;
         const values = [id];
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
         return res.rowCount > 0;
     } catch (err) {
         console.error("ERROR: deleteNotification");
@@ -244,7 +244,7 @@ async function getUnreadNotificationCount(userProfileId) {
             WHERE user_profile_id = $1 AND is_read = false AND is_deleted = false
         `;
 
-        const res = await pool.query(query, [userProfileId]);
+        const res = await dbQuery(query, [userProfileId]);
         return parseInt(res.rows[0]?.count || 0, 10);
 
     } catch (err) {

@@ -1,4 +1,4 @@
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 import { getUserProfileByUsername } from "./user_profile.js";
 import { EventModel, eventKeyMap } from "../models/eventModel.js";
 
@@ -11,7 +11,7 @@ async function getEventById(id) {
     try {
         const query = "SELECT * FROM public.event WHERE id = $1 AND is_deleted = false";
         const value = [id];
-        const res = await pool.query(query, value);
+        const res = await dbQuery(query, value);
         if (res.rowCount === 0) {
             return null;
         }
@@ -100,7 +100,7 @@ async function listEventsByOrganiserId(organiserId, options = {}) {
 
         const values = [organiserId, limit, offset];
 
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
 
         return res.rows.map(EventModel.fromDatabaseRow);
     } catch (err) {
@@ -182,7 +182,7 @@ async function createEvent(organiserId, payload) {
             RETURNING *;
         `;
 
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
         if (!res || res.rowCount === 0) return null;
         return EventModel.fromDatabaseRow(res.rows[0]);
 
@@ -290,7 +290,7 @@ async function updateEvent(id, updates = {}) {
             RETURNING *
         `;
 
-        const res = await pool.query(query, vals);
+        const res = await dbQuery(query, vals);
 
         if (!res || res.rowCount === 0) return null;
         return EventModel.fromDatabaseRow(res.rows[0]);
@@ -318,7 +318,7 @@ async function deleteEvent(id) {
             RETURNING id
         `;
         const values = [id];
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
         return res.rowCount > 0;
     } catch (err) {
         console.error("ERROR: deleteEvent");
@@ -336,7 +336,7 @@ async function hardDeleteEvent(id) {
     try {
         const query = "DELETE FROM public.event WHERE id = $1 RETURNING id";
         const values = [id];
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
         return res.rowCount > 0;
     } catch (err) {
         console.error("ERROR: hardDeleteEvent");
@@ -361,7 +361,7 @@ async function getLatestEvents() {
             ORDER BY created_at DESC
             LIMIT 30
         `;
-        const res = await pool.query(query);
+        const res = await dbQuery(query);
         return res.rows.map(row => ({
             id: String(row.id),
             title: row.title,
@@ -390,7 +390,7 @@ async function getLatestEventsForUser() {
             ORDER BY created_at DESC
             LIMIT 30
         `;
-        const res = await pool.query(query);
+        const res = await dbQuery(query);
         return res.rows.map(EventModel.fromDatabaseRow);
     } catch (err) {
         console.error("ERROR: getLatestEventsForUser");

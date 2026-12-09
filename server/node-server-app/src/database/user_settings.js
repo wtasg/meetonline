@@ -1,4 +1,4 @@
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 import { getUserProfileByUsername } from "./user_profile.js";
 import {
     userSettingsKeyMap,
@@ -25,7 +25,7 @@ async function getUserSettingsByUsername(username) {
 
         const q1 = "SELECT * FROM public.user_settings WHERE user_profile_id = $1";
         const v1 = [profileId];
-        const r1 = await pool.query(q1, v1);
+        const r1 = await dbQuery(q1, v1);
 
         if (r1.rowCount === 0) {
             // Create default settings for the user
@@ -35,7 +35,7 @@ async function getUserSettingsByUsername(username) {
                 ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
                 RETURNING *`;
             const v2 = [profileId, "gray", "light", "default", "medium", "system-ui", "normal", true, true, true];
-            const r2 = await pool.query(q2, v2);
+            const r2 = await dbQuery(q2, v2);
             return UserSettingsModel.fromDatabaseRow(r2.rows[0]);
         }
 
@@ -91,7 +91,7 @@ async function updateUserSettings(username, key, value) {
         // dbKey is validated against ALLOWED_DB_COLUMNS whitelist above
         const q1 = `UPDATE public.user_settings SET ${dbKey} = $1, modified_at = CURRENT_TIMESTAMP WHERE user_profile_id = $2`;
         const v1 = [value, profileId];
-        await pool.query(q1, v1);
+        await dbQuery(q1, v1);
 
         return true;
     } catch (err) {

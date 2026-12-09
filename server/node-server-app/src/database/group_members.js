@@ -1,4 +1,4 @@
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 import { GroupMemberModel } from "../models/groupMemberModel.js";
 import { randomUUID } from "crypto";
 
@@ -17,7 +17,7 @@ async function addMember(groupId, userProfileId, role = "member") {
         SET is_active = TRUE, role = $3
         RETURNING *
     `;
-    const result = await pool.query(query, [groupId, userProfileId, role]);
+    const result = await dbQuery(query, [groupId, userProfileId, role]);
     return GroupMemberModel.fromDatabaseRow(result.rows[0]);
 }
 
@@ -34,7 +34,7 @@ async function removeMember(groupId, userProfileId) {
         WHERE group_id = $1 AND user_profile_id = $2
         RETURNING *
     `;
-    const result = await pool.query(query, [groupId, userProfileId]);
+    const result = await dbQuery(query, [groupId, userProfileId]);
     return result.rowCount > 0;
 }
 
@@ -49,7 +49,7 @@ async function getMembersByGroupId(groupId) {
         WHERE group_id = $1 AND is_active = TRUE
         ORDER BY joined_at ASC
     `;
-    const result = await pool.query(query, [groupId]);
+    const result = await dbQuery(query, [groupId]);
     return result.rows.map((row) => GroupMemberModel.fromDatabaseRow(row));
 }
 
@@ -64,7 +64,7 @@ async function getGroupsByMemberId(userProfileId) {
         WHERE user_profile_id = $1 AND is_active = TRUE
         ORDER BY joined_at DESC
     `;
-    const result = await pool.query(query, [userProfileId]);
+    const result = await dbQuery(query, [userProfileId]);
     return result.rows.map((row) => GroupMemberModel.fromDatabaseRow(row));
 }
 
@@ -79,7 +79,7 @@ async function getMember(groupId, userProfileId) {
         SELECT * FROM group_members
         WHERE group_id = $1 AND user_profile_id = $2 AND is_active = TRUE
     `;
-    const result = await pool.query(query, [groupId, userProfileId]);
+    const result = await dbQuery(query, [groupId, userProfileId]);
     if (result.rows.length === 0) {
         return null;
     }
@@ -100,7 +100,7 @@ async function updateMemberRole(groupId, userProfileId, newRole) {
         WHERE group_id = $1 AND user_profile_id = $2 AND is_active = TRUE
         RETURNING *
     `;
-    const result = await pool.query(query, [groupId, userProfileId, newRole]);
+    const result = await dbQuery(query, [groupId, userProfileId, newRole]);
     if (result.rows.length === 0) {
         return null;
     }
@@ -122,7 +122,7 @@ async function incrementConsecutiveAttendance(groupId, userProfileId) {
         WHERE group_id = $1 AND user_profile_id = $2 AND is_active = TRUE
         RETURNING *
     `;
-    const result = await pool.query(incrementQuery, [groupId, userProfileId]);
+    const result = await dbQuery(incrementQuery, [groupId, userProfileId]);
     if (result.rows.length === 0) {
         return null;
     }
@@ -138,7 +138,7 @@ async function incrementConsecutiveAttendance(groupId, userProfileId) {
             WHERE group_id = $1 AND user_profile_id = $2 AND is_active = TRUE
             RETURNING *
         `;
-        const tokenResult = await pool.query(tokenQuery, [groupId, userProfileId, token]);
+        const tokenResult = await dbQuery(tokenQuery, [groupId, userProfileId, token]);
         return GroupMemberModel.fromDatabaseRow(tokenResult.rows[0]);
     }
 
@@ -158,7 +158,7 @@ async function resetConsecutiveAttendance(groupId, userProfileId) {
         WHERE group_id = $1 AND user_profile_id = $2 AND is_active = TRUE
         RETURNING *
     `;
-    const result = await pool.query(query, [groupId, userProfileId]);
+    const result = await dbQuery(query, [groupId, userProfileId]);
     if (result.rows.length === 0) {
         return null;
     }
@@ -179,7 +179,7 @@ async function setRegularityToken(groupId, userProfileId, token) {
         WHERE group_id = $1 AND user_profile_id = $2 AND is_active = TRUE
         RETURNING *
     `;
-    const result = await pool.query(query, [groupId, userProfileId, token]);
+    const result = await dbQuery(query, [groupId, userProfileId, token]);
     if (result.rows.length === 0) {
         return null;
     }
@@ -197,7 +197,7 @@ async function isMember(groupId, userProfileId) {
         SELECT COUNT(*) as count FROM group_members
         WHERE group_id = $1 AND user_profile_id = $2 AND is_active = TRUE
     `;
-    const result = await pool.query(query, [groupId, userProfileId]);
+    const result = await dbQuery(query, [groupId, userProfileId]);
     return parseInt(result.rows[0].count, 10) > 0;
 }
 

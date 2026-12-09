@@ -1,5 +1,5 @@
 import { KVStoreModel } from "../models/kvstoreModel.js";
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 
 /**
  * Insert or update (in case of conflict) the key-value pairs
@@ -14,7 +14,7 @@ async function createOrUpdateKVPair(key, value) {
             ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v
         `;
         const values = [String(key), value];
-        await pool.query(query, values);
+        await dbQuery(query, values);
     } catch (error) {
         console.error("Error storing key value to kv_store", { error });
         throw error;
@@ -31,7 +31,7 @@ async function getKVPair(key) {
     try {
         const query = "SELECT * FROM kv_store WHERE k = $1";
         const values = [String(key)];
-        const res = await pool.query(query, values);
+        const res = await dbQuery(query, values);
         let out = res.rows.length === 0 ?
             KVStoreModel.null() :
             KVStoreModel.fromDatabaseRow(res.rows[0]);
@@ -53,7 +53,7 @@ async function deleteKVPair(key) {
             WHERE k = $1
         `;
         const values = [String(key)];
-        await pool.query(query, values);
+        await dbQuery(query, values);
     } catch (error) {
         console.error("Error while deleting key in kv_store", { error });
         throw error;

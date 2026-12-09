@@ -1,4 +1,4 @@
-import { pool } from "./db.js";
+import { query as dbQuery } from "./query.js";
 
 /**
  * Log a search query to the database
@@ -22,7 +22,7 @@ async function logSearchQuery(userId, searchTerm, searchTypes, resultsCount) {
             searchTypes.join(","),
             resultsCount
         ];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
         return result.rowCount > 0;
     } catch (error) {
         console.error("Error logging search query:", error);
@@ -55,7 +55,7 @@ async function getUserSearchHistory(userId, options = {}) {
             LIMIT $2
         `;
         const values = [userId, safeLimit];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
 
         return result.rows.map(row => ({
             id: String(row.id),
@@ -95,7 +95,7 @@ async function getPopularSearchTerms(options = {}) {
             LIMIT $1
         `;
         const values = [safeLimit, String(safeDays)];
-        const result = await pool.query(query, values);
+        const result = await dbQuery(query, values);
 
         return result.rows.map(row => ({
             searchTerm: row.search_term,
