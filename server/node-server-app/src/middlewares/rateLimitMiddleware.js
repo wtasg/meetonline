@@ -12,6 +12,21 @@ const DEFAULT_API_WINDOW_MS = 1 * 60 * 1000; // 1 minute
 const DEFAULT_API_MAX_REQUESTS = 60; // requests per window
 const DEFAULT_UPLOAD_WINDOW_MS = 1 * 60 * 1000; // 1 minute
 const DEFAULT_UPLOAD_MAX_REQUESTS = 10; // requests per window
+const DEFAULT_SEARCH_WINDOW_MS = 1 * 60 * 1000; // 1 minute
+const DEFAULT_SEARCH_MAX_REQUESTS = 30; // requests per window
+
+/**
+ * User-aware key generator for rate limiting.
+ * Prefers the authenticated user id when available (set by auth middleware
+ * running before the limiter); falls back to the client IP otherwise.
+ * This prevents all traffic from a shared NAT or proxy from being counted
+ * against a single bucket once authentication has run.
+ * @param {import('express').Request} req - Express request object.
+ * @returns {string} Rate limit key.
+ */
+function userAwareKeyGenerator(req) {
+    return req.user?.userId ? `user:${req.user.userId}` : `ip:${req.ip}`;
+}
 
 /**
  * Get rate limit configuration from environment or use defaults.
@@ -35,6 +50,10 @@ function getRateLimitConfig() {
         upload: {
             windowMs: parseEnvInt(process.env.RATE_LIMIT_UPLOAD_WINDOW_MS, DEFAULT_UPLOAD_WINDOW_MS),
             max: parseEnvInt(process.env.RATE_LIMIT_UPLOAD_MAX, DEFAULT_UPLOAD_MAX_REQUESTS)
+        },
+        search: {
+            windowMs: parseEnvInt(process.env.RATE_LIMIT_SEARCH_WINDOW_MS, DEFAULT_SEARCH_WINDOW_MS),
+            max: parseEnvInt(process.env.RATE_LIMIT_SEARCH_MAX, DEFAULT_SEARCH_MAX_REQUESTS)
         }
     };
 }
@@ -107,17 +126,39 @@ function createUploadRateLimiter() {
     });
 }
 
+/**
+ * Creates rate limiter for search endpoints.
+ * @returns {import('express-rate-limit').RateLimitRequestHandler} Express rate limiter middleware.
+ */
+function createSearchRateLimiter() {
+    const config = getRateLimitConfig();
+    return rateLimit({
+        windowMs: config.search.windowMs,
+        max: config.search.max,
+        standardHeaders: true,
+        legacyHeaders: false,
+        keyGenerator: userAwareKeyGenerator,
+        handler: rateLimitHandler,
+        skipSuccessfulRequests: false,
+        skipFailedRequests: false
+    });
+}
+
 // Export pre-configured rate limiters
 const authRateLimiter = createAuthRateLimiter();
 const apiRateLimiter = createApiRateLimiter();
 const uploadRateLimiter = createUploadRateLimiter();
+const searchRateLimiter = createSearchRateLimiter();
 
 export {
     authRateLimiter,
     apiRateLimiter,
     uploadRateLimiter,
+    searchRateLimiter,
     createAuthRateLimiter,
     createApiRateLimiter,
     createUploadRateLimiter,
-    getRateLimitConfig
+    createSearchRateLimiter,
+    getRateLimitConfig,
+    userAwareKeyGenerator
 };

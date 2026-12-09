@@ -3,17 +3,7 @@ import {
 } from "../database/search.js";
 import { logSearchQuery } from "../database/search_queries.js";
 import { hybridAuthMiddleware } from "../middlewares/hybridAuthMiddleware.js";
-import rateLimit from "express-rate-limit";
-
-/**
- * Rate limiter for search endpoints
- * Prevents abuse of search functionality
- */
-const searchRateLimiter = rateLimit({
-    windowMs: 1 * 60 * 1000, // 1 minute window
-    max: 30, // Limit each IP to 30 requests per minute
-    message: { ok: false, message: "Too many search requests, please try again later." }
-});
+import { searchRateLimiter } from "../middlewares/rateLimitMiddleware.js";
 
 /**
  * Sets up search-related route handlers.
@@ -21,7 +11,10 @@ const searchRateLimiter = rateLimit({
  * @returns {void}
  */
 function setupSearchHandler(app) {
-    app.get("/search", searchRateLimiter, hybridAuthMiddleware, searchGET);
+    // Auth first, then the rate limiter: the shared limiter uses a
+    // user-aware key (per-user buckets for authenticated callers, IP
+    // fallback otherwise), which requires req.user to be populated.
+    app.get("/search", hybridAuthMiddleware, searchRateLimiter, searchGET);
 }
 
 /**

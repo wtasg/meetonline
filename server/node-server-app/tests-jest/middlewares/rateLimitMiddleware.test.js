@@ -4,7 +4,9 @@ import {
     createAuthRateLimiter,
     createApiRateLimiter,
     createUploadRateLimiter,
-    getRateLimitConfig
+    createSearchRateLimiter,
+    getRateLimitConfig,
+    userAwareKeyGenerator
 } from "../../src/middlewares/rateLimitMiddleware.js";
 
 describe("Rate Limit Middleware", () => {
@@ -252,6 +254,105 @@ describe("Rate Limit Middleware", () => {
                 ok: false,
                 message: "Too many requests, please try again later."
             });
+        });
+    });
+
+    describe("Search Rate Limiter", () => {
+        let app;
+
+        beforeEach(() => {
+            app = express();
+            app.use(express.json());
+
+            process.env.RATE_LIMIT_SEARCH_WINDOW_MS = "60000";
+            process.env.RATE_LIMIT_SEARCH_MAX = "2";
+
+            const searchRateLimiter = createSearchRateLimiter();
+            app.get("/search", searchRateLimiter, (req, res) => {
+                res.json({ ok: true });
+            });
+        });
+
+        afterEach(() => {
+            delete process.env.RATE_LIMIT_SEARCH_WINDOW_MS;
+            delete process.env.RATE_LIMIT_SEARCH_MAX;
+        });
+
+        it("should allow requests under the limit", async () => {
+            const first = await request(app).get("/search");
+            const second = await request(app).get("/search");
+            expect(first.status).toBe(200);
+            expect(second.status).toBe(200);
+        });
+
+        it("should reject requests over the limit with 429", async () => {
+            await request(app).get("/search");
+            await request(app).get("/search");
+            const response = await request(app).get("/search");
+            expect(response.status).toBe(429);
+            expect(response.body).toEqual({
+                ok: false,
+                message: "Too many requests, please try again later."
+            });
+        });
+
+        it("should use separate buckets per authenticated user", async () => {
+            // Simulate auth middleware populating req.user before the limiter.
+            const userApp = express();
+            userApp.use(express.json());
+            const limiter = createSearchRateLimiter();
+            const stubAuth = (userId) => (req, res, next) => {
+                req.user = { userId };
+                next();
+            };
+            // Each user gets their own express app instance below is not needed:
+            // the limiter store is per-limiter, so use one limiter for both users.
+            userApp.get("/search", (req, res, next) => stubAuth(req.headers["x-user"])(req, res, next), limiter, (req, res) => {
+                res.json({ ok: true });
+            });
+
+            // Exhaust user "alice" quota (max=2 from env above)
+            expect((await request(userApp).get("/search").set("x-user", "alice")).status).toBe(200);
+            expect((await request(userApp).get("/search").set("x-user", "alice")).status).toBe(200);
+            expect((await request(userApp).get("/search").set("x-user", "alice")).status).toBe(429);
+
+            // A different authenticated user must not be affected
+            expect((await request(userApp).get("/search").set("x-user", "bob")).status).toBe(200);
+        });
+    });
+
+    describe("userAwareKeyGenerator", () => {
+        it("should return a user key when req.user is set", () => {
+            const key = userAwareKeyGenerator({ user: { userId: "abc123" }, ip: "1.2.3.4" });
+            expect(key).toBe("user:abc123");
+        });
+
+        it("should fall back to IP when req.user is missing", () => {
+            const key = userAwareKeyGenerator({ ip: "1.2.3.4" });
+            expect(key).toBe("ip:1.2.3.4");
+        });
+
+        it("should fall back to IP when req.user has no userId", () => {
+            const key = userAwareKeyGenerator({ user: {}, ip: "1.2.3.4" });
+            expect(key).toBe("ip:1.2.3.4");
+        });
+    });
+
+    describe("Search config in getRateLimitConfig", () => {
+        it("should include search defaults", () => {
+            const config = getRateLimitConfig();
+            expect(config.search.windowMs).toBe(60000);
+            expect(config.search.max).toBe(30);
+        });
+
+        it("should read search env vars", () => {
+            const oldEnv = { ...process.env };
+            process.env.RATE_LIMIT_SEARCH_WINDOW_MS = "45000";
+            process.env.RATE_LIMIT_SEARCH_MAX = "7";
+            const config = getRateLimitConfig();
+            expect(config.search.windowMs).toBe(45000);
+            expect(config.search.max).toBe(7);
+            process.env = oldEnv;
         });
     });
 

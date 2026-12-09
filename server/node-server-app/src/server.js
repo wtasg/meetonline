@@ -41,6 +41,12 @@ import { startBatchDeletionProcessor } from "./utils/batchDeletion.js";
 const app = express();
 const cookieParser = cookieParserPkg.default;
 
+// Trust the single reverse proxy (nginx) in front of this app so that
+// req.ip reflects X-Forwarded-For / X-Real-IP instead of the proxy's
+// socket address. Must be set before any middleware that relies on req.ip
+// (e.g. rate limiting). See proxy/nginx.conf.
+app.set("trust proxy", 1);
+
 /* process environment */
 const isProduction = process.env.NODE_ENV === "production";
 loadEnv(process.env.NODE_ENV);
