@@ -3,7 +3,7 @@ import "./styles/index.css";
 import { useEffect } from "react";
 import { Menu } from "./features/Menu";
 import { Content } from "./features/Content";
-import { navigateTo } from "./hooks/useNavigate";
+import { navigateTo, syncPathFromBrowser } from "./hooks/useNavigate";
 import { applyFontSize, applyFontContrast, settingsStorage } from "./utils/settings";
 import { applyThemeConfig, getStoredThemeConfig } from "./utils/theme";
 import { useSession } from "./hooks/useSession";
@@ -23,6 +23,14 @@ function App(): React.JSX.Element {
 
         // Apply stored theme configuration
         applyThemeConfig(storedThemeConfig);
+    }, []);
+
+    // Keep the app in sync with browser history navigation (back/forward
+    // buttons, Alt+Arrow, swipe gestures). Without this, the URL changes
+    // but the rendered view stays on the previous route.
+    useEffect(() => {
+        window.addEventListener("popstate", syncPathFromBrowser);
+        return () => window.removeEventListener("popstate", syncPathFromBrowser);
     }, []);
 
     if (loading) {
