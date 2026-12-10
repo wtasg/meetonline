@@ -15,9 +15,9 @@
     "test:jest:watch": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" ./node_modules/.bin/jest --runInBand --watch",
     "cover:jest": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" ./node_modules/.bin/jest --runInBand --coverage",
     "cover": "npm run cover:jest",
-    "start": "npm run build && NODE_ENV=production node src/server.js",
-    "dev": "npm run build && NODE_ENV=development DB_HOST=localhost node src/server.js",
-    "dev:certs": "npm run build && npm run build:certs && NODE_ENV=development DB_HOST=localhost node src/server.js"
+    "start": "npm run build && NODE_ENV=production node --env-file-if-exists=.env src/server.js",
+    "dev": "npm run build && NODE_ENV=development DB_HOST=localhost node --env-file-if-exists=.env src/server.js",
+    "dev:certs": "npm run build && npm run build:certs && NODE_ENV=development DB_HOST=localhost node --env-file-if-exists=.env src/server.js"
   },
   "keywords": [],
   "author": "wtasg",

@@ -1,4 +1,4 @@
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 
 /**
  * Rate limiting middleware factory for different endpoint types
@@ -25,7 +25,7 @@ const DEFAULT_SEARCH_MAX_REQUESTS = 30; // requests per window
  * @returns {string} Rate limit key.
  */
 function userAwareKeyGenerator(req) {
-    return req.user?.userId ? `user:${req.user.userId}` : `ip:${req.ip}`;
+    return req.user?.userId ? `user:${req.user.userId}` : `ip:${ipKeyGenerator(req.ip)}`;
 }
 
 /**

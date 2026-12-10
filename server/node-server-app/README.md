@@ -46,8 +46,8 @@ npm test
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `DB_USER` | PostgreSQL username | `myuser` |
-| `DB_PASSWORD` | PostgreSQL password | `mypassword` |
+| `DB_USER` | PostgreSQL username | `meetonline_user` |
+| `DB_PASSWORD` | PostgreSQL password | set locally in `.env` (never commit) |
 | `DB_NAME` | Database name | `meetonline` |
 | `DB_PORT` | PostgreSQL port | `5432` |
 | `DB_HOST` | Database host | `localhost` |

@@ -15,6 +15,10 @@ function loadEnv() {
     const envRel = "../../docker.env";
 
     try {
+        // Load gitignored .env first; dotenv does not override already-defined
+        // variables, so .env values take precedence over docker.env defaults.
+        dotenvConfig({ path: resolve(__dirname, "../../.env"), quiet: true });
+
         const envPath = resolve(__dirname, envRel);
 
         if (!existsSync(envPath)) {
