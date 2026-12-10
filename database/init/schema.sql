@@ -15,7 +15,7 @@ create table if not exists user_account
 );
 
 alter table user_account
-    owner to myuser;
+    owner to current_user;
 
 create unique index if not exists user_account_username_uindex
     on user_account (username);
@@ -48,7 +48,7 @@ create table if not exists kv_store
 );
 
 alter table kv_store
-    owner to myuser;
+    owner to current_user;
 
 create unique index if not exists kv_store_k_uindex
     on kv_store (k);
@@ -84,7 +84,7 @@ comment on column user_profile.profile_name is 'user''s profile''s name';
 comment on column user_profile.display_name is 'user''s public display name';
 
 alter table user_profile
-    owner to myuser;
+    owner to current_user;
 
 alter table user_profile
     add constraint user_profile_pk
@@ -180,7 +180,7 @@ comment on column event.is_hidden is 'whether event is hidden from public listin
 comment on column event.is_archived is 'whether event is archived';
 
 alter table event
-    owner to myuser;
+    owner to current_user;
 
 -- Primary Key
 alter table event
@@ -258,7 +258,7 @@ comment on column "group".is_hidden is 'Whether group is hidden from public list
 comment on column "group".is_archived is 'Whether group is archived';
 
 alter table "group"
-    owner to myuser;
+    owner to current_user;
 
 -- Primary Key
 alter table "group"
@@ -334,7 +334,7 @@ comment on column user_settings.created_at is 'Record creation timestamp';
 comment on column user_settings.modified_at is 'Record update timestamp';
 
 alter table user_settings
-    owner to myuser;
+    owner to current_user;
 
 alter table user_settings
     add constraint user_settings_pk
@@ -400,7 +400,7 @@ comment on column jwt_tokens.created_at is 'Record creation timestamp';
 comment on column jwt_tokens.modified_at is 'Record update timestamp';
 
 alter table jwt_tokens
-    owner to myuser;
+    owner to current_user;
 
 alter table jwt_tokens
     add constraint jwt_tokens_pk
@@ -445,7 +445,7 @@ comment on column search_queries.results_count is 'Total number of results retur
 comment on column search_queries.created_at is 'Record creation timestamp';
 
 alter table search_queries
-    owner to myuser;
+    owner to current_user;
 
 alter table search_queries
     add constraint search_queries_pk
@@ -495,7 +495,7 @@ comment on column user_notifications.is_deleted is 'Soft delete flag';
 comment on column user_notifications.deleted_at is 'Timestamp when notification was deleted';
 
 alter table user_notifications
-    owner to myuser;
+    owner to current_user;
 
 alter table user_notifications
     add constraint user_notifications_pk
@@ -548,7 +548,7 @@ comment on column pending_deletions.is_processed is 'Whether the hard delete has
 comment on column pending_deletions.processed_at is 'When the hard delete was processed';
 
 alter table pending_deletions
-    owner to myuser;
+    owner to current_user;
 
 alter table pending_deletions
     add constraint pending_deletions_pk
@@ -591,7 +591,7 @@ create table if not exists user_oauth_connections
 );
 
 alter table user_oauth_connections
-    owner to myuser;
+    owner to current_user;
 
 alter table user_oauth_connections
     add constraint user_oauth_connections_pk

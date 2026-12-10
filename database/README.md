@@ -45,8 +45,8 @@ docker run -d \
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `POSTGRES_USER` | Database username | `myuser` |
-| `POSTGRES_PASSWORD` | Database password | `mypassword` |
+| `POSTGRES_USER` | Database username | `meetonline_user` |
+| `POSTGRES_PASSWORD` | Database password | set locally in `.env` (never commit) |
 | `POSTGRES_DB` | Database name | `meetonline` |
 | `POSTGRES_PORT` | PostgreSQL port | `5432` |
 | `POSTGRES_HOST` | Database host | `localhost` |
@@ -387,7 +387,7 @@ docker exec -it manual-meetonline-database \
   --host=localhost \
   --port=5432 \
   --dbname=meetonline \
-  --username=myuser \
+  --username=meetonline_user \
   --password
 ```
 
@@ -398,8 +398,8 @@ docker exec -it manual-meetonline-database \
 | Host | `localhost` (local) / `meetonline-database` (Docker network) |
 | Port | `5432` |
 | Database | `meetonline` |
-| Username | `myuser` |
-| Password | `mypassword` |
+| Username | `meetonline_user` |
+| Password | set locally in `.env` (never commit) |
 
 ---
 
