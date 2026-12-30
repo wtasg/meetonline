@@ -42,14 +42,14 @@ function Login({ onLogin }) {
     }, [login_password, login_username]);
 
     return (
-        <div className="flex min-h-[70vh] items-center justify-center py-6">
-            <Card variant="elevated" className="w-full max-w-md">
-                <CardHeader className="space-y-1 text-center">
+        <div className="flex min-h-[70vh] items-center justify-center py-8">
+            <Card variant="elevated" className="w-full max-w-md p-2">
+                <CardHeader className="space-y-2 pb-6 text-center">
                     <CardTitle className="text-2xl">Welcome back</CardTitle>
                     <CardDescription>Sign in to your MeetOnline account</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Stack gap="md">
+                    <Stack gap="lg">
                         {failedLogin && <ServiceError hasError={true} message="Login failed. Please check your credentials." />}
                         {fromSignup && (
                             <Alert variant="success">
@@ -57,7 +57,7 @@ function Login({ onLogin }) {
                             </Alert>
                         )}
 
-                        <Stack gap="xs">
+                        <Stack gap="sm">
                             <Label htmlFor="login_username">Username</Label>
                             <Input
                                 type="text"
@@ -66,10 +66,11 @@ function Login({ onLogin }) {
                                 placeholder="Enter your username"
                                 value={login_username}
                                 onChange={e => set_login_username(e.target.value)}
+                                className="h-11 px-3.5"
                             />
                         </Stack>
 
-                        <Stack gap="xs">
+                        <Stack gap="sm">
                             <Label htmlFor="login_password">Password</Label>
                             <Input
                                 type="password"
@@ -78,23 +79,27 @@ function Login({ onLogin }) {
                                 placeholder="Enter your password"
                                 value={login_password}
                                 onChange={e => set_login_password(e.target.value)}
+                                className="h-11 px-3.5"
                             />
                         </Stack>
 
-                        <Button
-                            type="button"
-                            priority="primary"
-                            fullWidth
-                            disabled={!isValid}
-                            onClick={onLoginLocal}
-                        >
-                            Login
-                        </Button>
+                        <div className="pt-2">
+                            <Button
+                                type="button"
+                                priority="primary"
+                                size="lg"
+                                fullWidth
+                                disabled={!isValid}
+                                onClick={onLoginLocal}
+                            >
+                                Login
+                            </Button>
+                        </div>
 
                         <SocialLoginButtons mode="login" />
                     </Stack>
                 </CardContent>
-                <CardFooter className="justify-center">
+                <CardFooter className="justify-center pt-6">
                     <Text size="sm" variant="muted">
                         Don&apos;t have an account? <Link to="/signup">Create one</Link>
                     </Text>
