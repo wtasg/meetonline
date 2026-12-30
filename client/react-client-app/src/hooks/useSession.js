@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { SessionContext } from "../context/SessionContext.jsx";
+import { SessionContext } from "../context/sessionContext.js";
 
 /**
  * Hook to access session state and update functions
