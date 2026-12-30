@@ -28,20 +28,21 @@ async function login(page, username, password) {
     }
     // load page
     await page.goto(`${APP_ROOT}`);
-    await page.getByRole("link", { name: "login" }).filter({ visible: true }).first().click();
+    await page.locator("nav").getByRole("button", { name: "Login" }).click();
 
     // expect elements on the page
-    await expect(page.locator("h2")).toBeVisible();
-    await expect(page.getByPlaceholder("login_username")).toBeVisible();
-    await expect(page.locator("input#login_username")).toBeVisible();
-    await expect(page.getByPlaceholder("login_password")).toBeVisible();
-    await expect(page.locator("input#login_password")).toBeVisible();
-    await expect(page.locator("button", { name: "Login" })).toBeVisible();
+    const main = page.locator("main");
+    await expect(main.getByText("Welcome back")).toBeVisible();
+    await expect(main.getByPlaceholder("Enter your username")).toBeVisible();
+    await expect(main.locator("input#login_username")).toBeVisible();
+    await expect(main.getByPlaceholder("Enter your password")).toBeVisible();
+    await expect(main.locator("input#login_password")).toBeVisible();
+    await expect(main.getByRole("button", { name: "Login" })).toBeVisible();
 
     // fill the form
-    await page.locator("input#login_username").fill(username);
-    await page.locator("input#login_password").fill(password);
-    await page.locator("button", { name: "Login" }).filter({ visible: true }).click();
+    await main.locator("input#login_username").fill(username);
+    await main.locator("input#login_password").fill(password);
+    await main.getByRole("button", { name: "Login" }).click();
 
     // verify the page load etc?
 
@@ -67,20 +68,21 @@ async function signup(page, username, password) {
     }
     // load page
     await page.goto(`${APP_ROOT}`);
-    await page.getByRole("link", { name: "signup" }).filter({ visible: true }).click();
+    await page.locator("nav").getByRole("button", { name: "Sign up" }).click();
 
     // expect elements on the page
-    await expect(page.locator("h2")).toBeVisible();
-    await expect(page.getByPlaceholder("signup_username")).toBeVisible();
-    await expect(page.locator("input#signup_username")).toBeVisible();
-    await expect(page.getByPlaceholder("signup_password")).toBeVisible();
-    await expect(page.locator("input#signup_password")).toBeVisible();
-    await expect(page.locator("button", { name: "Signup" })).toBeVisible();
+    const main = page.locator("main");
+    await expect(main.getByText("Create an account")).toBeVisible();
+    await expect(main.getByPlaceholder("Choose a username")).toBeVisible();
+    await expect(main.locator("input#signup_username")).toBeVisible();
+    await expect(main.getByPlaceholder("Create a password")).toBeVisible();
+    await expect(main.locator("input#signup_password")).toBeVisible();
+    await expect(main.getByRole("button", { name: "Sign up" })).toBeVisible();
 
     // fill the form
-    await page.locator("input#signup_username").fill(username);
-    await page.locator("input#signup_password").fill(password);
-    await page.locator("button", { name: "Signup" }).filter({ visible: true }).click();
+    await main.locator("input#signup_username").fill(username);
+    await main.locator("input#signup_password").fill(password);
+    await main.getByRole("button", { name: "Sign up" }).click();
 
     return { username, password, page };
 }

@@ -35,24 +35,24 @@ did_shutdown_db=false
 ## function for cleaning up the running containers
 cleanup() {
 
-    run_cmd docker stop manual-meetonline-client-dev meetonline-client meetonline-server meetonline-database || true
-    run_cmd docker rm manual-meetonline-client-dev meetonline-client meetonline-server meetonline-database || true
+    run_cmd docker stop manual-meetonline-client-dev meetonline-client meetonline-server meetonline-database >/dev/null 2>&1 || true
+    run_cmd docker rm manual-meetonline-client-dev meetonline-client meetonline-server meetonline-database >/dev/null 2>&1 || true
 
     ! $no_db_flag && {
-        run_cmd docker stop manual-meetonline-database manual-meetonline-adminer || true
-        run_cmd docker rm manual-meetonline-database manual-meetonline-adminer || true
-        run_cmd docker volume rm manual-meetonline-pgdata || true
+        run_cmd docker stop manual-meetonline-database manual-meetonline-adminer >/dev/null 2>&1 || true
+        run_cmd docker rm manual-meetonline-database manual-meetonline-adminer >/dev/null 2>&1 || true
+        run_cmd docker volume rm manual-meetonline-pgdata >/dev/null 2>&1 || true
         did_shutdown_db=true
     } || true
 
     ! $no_server_flag && {
-        run_cmd docker stop manual-meetonline-server || true
-        run_cmd docker rm manual-meetonline-server || true
+        run_cmd docker stop manual-meetonline-server >/dev/null 2>&1 || true
+        run_cmd docker rm manual-meetonline-server >/dev/null 2>&1 || true
     } || true
 
     ! $no_client_flag && {
-        run_cmd docker stop manual-meetonline-client || true
-        run_cmd docker rm manual-meetonline-client || true
+        run_cmd docker stop manual-meetonline-client >/dev/null 2>&1 || true
+        run_cmd docker rm manual-meetonline-client >/dev/null 2>&1 || true
     } || true
 }
 
@@ -143,7 +143,7 @@ runup() {
                 --env DB_INIT_FILE:database/init/schema.sql \
                 --env-file database/local.env \
                 --network manual-meetonline-network \
-                --publish 5432:5432 \
+                --publish 54321:5432 \
                 --volume manual-meetonline-pgdata:/var/lib/postgresql \
                 --detach localhost/meetonline-database:manual
 
