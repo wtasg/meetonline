@@ -9,7 +9,6 @@ import { LoadingScreen } from "./components/LoadingScreen";
 function App(): React.JSX.Element {
     const { loading } = useSession();
 
-    // Apply stored font settings on app load
     useEffect(() => {
         const storedFontSize = settingsStorage.retrieve("fontSize");
         const storedFontContrast = settingsStorage.retrieve("fontContrast");
@@ -19,8 +18,7 @@ function App(): React.JSX.Element {
     }, []);
 
     // Keep the app in sync with browser history navigation (back/forward
-    // buttons, Alt+Arrow, swipe gestures). Without this, the URL changes
-    // but the rendered view stays on the previous route.
+    // buttons, Alt+Arrow, swipe gestures).
     useEffect(() => {
         window.addEventListener("popstate", syncPathFromBrowser);
         return () => window.removeEventListener("popstate", syncPathFromBrowser);
@@ -31,12 +29,20 @@ function App(): React.JSX.Element {
     }
 
     return (
-        <div className="vflex min-h-screen bg-background text-foreground">
-            <header className="header flex sb vac px-4">
-                <div className="flex vac hac clickable font-semibold" onClick={() => navigateTo("/")}>MeetOnline</div>
-                <Menu />
+        <div className="flex min-h-screen flex-col bg-background text-foreground">
+            <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur">
+                <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-6">
+                    <button
+                        type="button"
+                        onClick={() => navigateTo("/")}
+                        className="shrink-0 cursor-pointer text-lg font-bold tracking-tight text-foreground transition-opacity hover:opacity-80"
+                    >
+                        MeetOnline
+                    </button>
+                    <Menu />
+                </div>
             </header>
-            <main className="flex-1 p-4">
+            <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
                 <Content />
             </main>
         </div>

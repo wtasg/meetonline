@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, Container, Input, Label, Stack } from "@wtasnorg/ui";
+import { Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Input, Label, Stack, Text } from "@wtasnorg/ui";
 import { hasUserSession } from "../utils/session";
 import { preSignupAction } from "../actions/authActions";
 import { Link } from "../components/Link";
@@ -9,14 +9,6 @@ function Signup({ onSignup }) {
     const [signup_password, set_signup_password] = useState("");
     const [signup_username, set_signup_username] = useState("");
     const [presignupError, setPresignupError] = useState("");
-
-    function updateSignupPassword(password) {
-        set_signup_password(password);
-    }
-
-    function updateSignupUsername(username) {
-        set_signup_username(username);
-    }
 
     async function onSignupLocal() {
         if (!signup_password || !signup_username) {
@@ -41,54 +33,62 @@ function Signup({ onSignup }) {
     }, []);
 
     return (
-        <Container className="p-3 flex hac vac">
-            <Card className="w-full max-w-sm">
-                <CardHeader>
-                    <CardTitle>Signup</CardTitle>
+        <div className="flex min-h-[70vh] items-center justify-center py-8">
+            <Card variant="elevated" className="w-full max-w-md p-2">
+                <CardHeader className="space-y-2 pb-6 text-center">
+                    <CardTitle className="text-2xl">Create an account</CardTitle>
+                    <CardDescription>Join MeetOnline to host and join sessions</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Stack gap="md">
+                    <Stack gap="lg">
                         {presignupError && <ServiceError hasError={true} message={presignupError} />}
 
-                        <Stack gap="xs">
+                        <Stack gap="sm">
                             <Label htmlFor="signup_username">Username</Label>
                             <Input
                                 type="text"
                                 id="signup_username"
                                 name="signup_username"
-                                placeholder="Username"
+                                placeholder="Choose a username"
                                 value={signup_username}
-                                onChange={e => updateSignupUsername(e.target.value)}
+                                onChange={e => set_signup_username(e.target.value)}
+                                className="h-11 px-3.5"
                             />
                         </Stack>
 
-                        <Stack gap="xs">
+                        <Stack gap="sm">
                             <Label htmlFor="signup_password">Password</Label>
                             <Input
                                 type="password"
                                 id="signup_password"
                                 name="signup_password"
-                                placeholder="Password"
+                                placeholder="Create a password"
                                 value={signup_password}
-                                onChange={e => updateSignupPassword(e.target.value)}
+                                onChange={e => set_signup_password(e.target.value)}
+                                className="h-11 px-3.5"
                             />
                         </Stack>
 
-                        <Button
-                            type="button"
-                            priority="primary"
-                            fullWidth
-                            onClick={onSignupLocal}
-                        >
-                            Signup
-                        </Button>
+                        <div className="pt-2">
+                            <Button
+                                type="button"
+                                priority="primary"
+                                size="lg"
+                                fullWidth
+                                onClick={onSignupLocal}
+                            >
+                                Sign up
+                            </Button>
+                        </div>
                     </Stack>
                 </CardContent>
-                <CardFooter>
-                    <Link to="/login">login instead</Link>
+                <CardFooter className="justify-center pt-6">
+                    <Text size="sm" variant="muted">
+                        Already have an account? <Link to="/login">Login</Link>
+                    </Text>
                 </CardFooter>
             </Card>
-        </Container>
+        </div>
     );
 }
 

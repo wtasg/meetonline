@@ -1,8 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import "@wtasnorg/ui/styles.css";
-import "@wtasnorg/ui/colors.css";
 import "./app.css";
 import { ThemeProvider } from "@wtasnorg/ui";
 import App from "./App";

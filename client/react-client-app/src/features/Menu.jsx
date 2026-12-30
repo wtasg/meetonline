@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { Home, User, UserCircle, Users, Calendar, Search, Bell, Settings, LogOut, ChevronDown } from "lucide-react";
-import { Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Stack } from "@wtasnorg/ui";
+import { Home, User, UserCircle, Users, Calendar, Search, Bell, Settings, ChevronDown } from "lucide-react";
+import { Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@wtasnorg/ui";
 import { useSession } from "../hooks/useSession";
-import { Link } from "../components/Link.jsx";
+import { navigateTo } from "../hooks/useNavigate";
 import { UserSettings } from "./UserSettings";
 import { Logout } from "./Logout";
 import { Notifications } from "./Notifications";
@@ -34,7 +34,7 @@ function Menu() {
         }
 
         loadUnreadCount();
-        const interval = setInterval(loadUnreadCount, 30000); // Poll every 30 seconds
+        const interval = setInterval(loadUnreadCount, 30000);
 
         return () => {
             isMounted = false;
@@ -44,109 +44,115 @@ function Menu() {
 
     return (
         <>
-            <nav className="flex flex-1 sb vac">
-                {/* Left section - Main navigation */}
-                <Stack direction="row" align="center" gap="sm">
-                    <Link to={"/"}>
-                        <Stack direction="row" align="center" gap="xs">
-                            <Home size={16} />
-                            <span>Home</span>
-                        </Stack>
-                    </Link>
+            <nav className="flex flex-1 items-center justify-between gap-4">
+                {/* Main navigation */}
+                <div className="flex items-center gap-1">
+                    <Button
+                        type="button"
+                        priority="ghost"
+                        size="sm"
+                        leftIcon={<Home size={16} />}
+                        onClick={() => navigateTo("/")}
+                    >
+                        Home
+                    </Button>
                     {hasSession && (
                         <>
-                            <Link to={"/groups"}>
-                                <Stack direction="row" align="center" gap="xs">
-                                    <Users size={16} />
-                                    <span>Groups</span>
-                                </Stack>
-                            </Link>
-                            <Link to={"/events"}>
-                                <Stack direction="row" align="center" gap="xs">
-                                    <Calendar size={16} />
-                                    <span>Events</span>
-                                </Stack>
-                            </Link>
+                            <Button
+                                type="button"
+                                priority="ghost"
+                                size="sm"
+                                leftIcon={<Users size={16} />}
+                                onClick={() => navigateTo("/groups")}
+                            >
+                                Groups
+                            </Button>
+                            <Button
+                                type="button"
+                                priority="ghost"
+                                size="sm"
+                                leftIcon={<Calendar size={16} />}
+                                onClick={() => navigateTo("/events")}
+                            >
+                                Events
+                            </Button>
+                            <Button
+                                type="button"
+                                priority="ghost"
+                                size="sm"
+                                leftIcon={<Search size={16} />}
+                                onClick={() => navigateTo("/search")}
+                            >
+                                Search
+                            </Button>
                         </>
                     )}
-                </Stack>
+                </div>
 
-                {/* Center section - Search */}
-                {hasSession && (
-                    <Stack direction="row" align="center">
-                        <Link to={"/search"}>
-                            <Stack direction="row" align="center" gap="xs">
-                                <Search size={16} />
-                                <span>Search</span>
-                            </Stack>
-                        </Link>
-                    </Stack>
-                )}
-
-                {/* Right section - User actions */}
-                <Stack direction="row" align="center" gap="sm">
+                {/* Right actions */}
+                <div className="flex items-center gap-2">
                     {!hasSession && (
                         <>
-                            <Link to={"/login"}>
-                                <Stack direction="row" align="center" gap="xs">
-                                    <LogOut size={16} />
-                                    <span>Login</span>
-                                </Stack>
-                            </Link>
-                            <Link to={"/signup"}>
-                                <Stack direction="row" align="center" gap="xs">
-                                    <UserCircle size={16} />
-                                    <span>Signup</span>
-                                </Stack>
-                            </Link>
+                            <Button
+                                type="button"
+                                priority="ghost"
+                                size="sm"
+                                onClick={() => navigateTo("/login")}
+                            >
+                                Login
+                            </Button>
+                            <Button
+                                type="button"
+                                priority="primary"
+                                size="sm"
+                                onClick={() => navigateTo("/signup")}
+                            >
+                                Sign up
+                            </Button>
                         </>
                     )}
                     {hasSession && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button priority="ghost" size="sm" ariaLabel="User menu">
-                                    <Stack direction="row" align="center" gap="xs">
+                                <Button priority="secondary" size="sm" ariaLabel="User menu">
+                                    <span className="flex items-center gap-2">
                                         <UserCircle size={16} />
                                         <span>{displayName()}</span>
                                         {unreadCount > 0 && (
                                             <Badge variant="destructive" size="sm">{unreadCount}</Badge>
                                         )}
                                         <ChevronDown size={14} />
-                                    </Stack>
+                                    </span>
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                                <DropdownMenuItem asChild>
-                                    <Link to={"/profile"}>
-                                        <Stack direction="row" align="center" gap="xs">
-                                            <UserCircle size={16} />
-                                            <span>Profile</span>
-                                        </Stack>
-                                    </Link>
+                                <DropdownMenuItem onSelect={() => navigateTo("/profile")}>
+                                    <span className="flex items-center gap-2">
+                                        <UserCircle size={16} />
+                                        <span>Profile</span>
+                                    </span>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                    <Link to={"/account"}>
-                                        <Stack direction="row" align="center" gap="xs">
-                                            <User size={16} />
-                                            <span>Account</span>
-                                        </Stack>
-                                    </Link>
+                                <DropdownMenuItem onSelect={() => navigateTo("/account")}>
+                                    <span className="flex items-center gap-2">
+                                        <User size={16} />
+                                        <span>Account</span>
+                                    </span>
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem onSelect={() => setIsNotificationsOpen(true)}>
-                                    <Stack direction="row" align="center" gap="xs">
+                                    <span className="flex items-center gap-2">
                                         <Bell size={16} />
                                         <span>Notifications</span>
                                         {unreadCount > 0 && (
                                             <Badge variant="destructive" size="sm">{unreadCount}</Badge>
                                         )}
-                                    </Stack>
+                                    </span>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setIsSettingsOpen(true)}>
-                                    <Stack direction="row" align="center" gap="xs">
+                                    <span className="flex items-center gap-2">
                                         <Settings size={16} />
                                         <span>Settings</span>
-                                    </Stack>
+                                    </span>
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem>
@@ -155,7 +161,7 @@ function Menu() {
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
-                </Stack>
+                </div>
             </nav>
             <UserSettings isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
             <Notifications
