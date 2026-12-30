@@ -5,6 +5,9 @@ dialect = postgres
 # Templater configuration
 templater = raw
 
+# Allow linting schema.sql (currently ~26 KB, over the default 20 KB limit)
+large_file_skip_byte_limit = 100000
+
 # Exclude specific rules that conflict with common formatting practices
 # CP01 - capitalisation.keywords (CURRENT_TIMESTAMP is conventional)
 # CP04 - capitalisation.literals (NULL, TRUE, FALSE are conventional)

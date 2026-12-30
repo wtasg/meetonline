@@ -622,14 +622,20 @@ ON CONFLICT (username) DO NOTHING;
 INSERT INTO user_profile (user_id, display_name, profile_name, email, created_at)
 VALUES 
 (
-    (SELECT id FROM user_account WHERE username = 'user0'),
+    (
+        SELECT id FROM user_account
+        WHERE username = 'user0'
+    ),
     'User 0',
     'user0',
     'user0@meet.online',
     CURRENT_TIMESTAMP
 ),
 (
-    (SELECT id FROM user_account WHERE username = 'user9'),
+    (
+        SELECT id FROM user_account
+        WHERE username = 'user9'
+    ),
     'User 9',
     'user9',
     'user9@meet.online',
@@ -641,14 +647,24 @@ ON CONFLICT DO NOTHING;
 INSERT INTO "group" (user_profile_id, group_name, description, is_public, created_at)
 VALUES
 (
-    (SELECT id FROM user_profile WHERE display_name = 'User 0' LIMIT 1),
+    (
+        SELECT id FROM user_profile
+        WHERE display_name = 'User 0'
+        ORDER BY id
+        LIMIT 1
+    ),
     'Hiking Enthusiasts',
     'A group for people who love hiking.',
     true,
     CURRENT_TIMESTAMP
 ),
 (
-    (SELECT id FROM user_profile WHERE display_name = 'User 9' LIMIT 1),
+    (
+        SELECT id FROM user_profile
+        WHERE display_name = 'User 9'
+        ORDER BY id
+        LIMIT 1
+    ),
     'Tech Talk',
     'Discussing latest tech trends.',
     true,
@@ -659,7 +675,12 @@ VALUES
 INSERT INTO event (organiser_id, title, description, start_at, end_at, is_paid, is_broadcast, created_at)
 VALUES
 (
-    (SELECT id FROM user_profile WHERE display_name = 'User 0' LIMIT 1),
+    (
+        SELECT id FROM user_profile
+        WHERE display_name = 'User 0'
+        ORDER BY id
+        LIMIT 1
+    ),
     'Morning Hike',
     'Easy hike for beginners.',
     CURRENT_TIMESTAMP + interval '1 day',
@@ -669,7 +690,12 @@ VALUES
     CURRENT_TIMESTAMP
 ),
 (
-    (SELECT id FROM user_profile WHERE display_name = 'User 9' LIMIT 1),
+    (
+        SELECT id FROM user_profile
+        WHERE display_name = 'User 9'
+        ORDER BY id
+        LIMIT 1
+    ),
     'Tech Keynote',
     'Live stream of tech event.',
     CURRENT_TIMESTAMP + interval '5 days',
