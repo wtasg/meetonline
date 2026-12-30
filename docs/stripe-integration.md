@@ -88,7 +88,7 @@ sequenceDiagram
     Server->>DB: Load event (price_minor, currency, is_paid)
     Server->>DB: Resolve user_profile.id & user_account.id -> stripe_customers
     Server->>DB: Insert payments (status='pending', client_ref UUID) BEFORE Stripe call
-    Server->>Stripe: checkout.sessions.create (card-only, server price, metadata)
+    Server->>Stripe: checkout.sessions.create (card-only, server price, client_reference_id, payment_intent_data.metadata)
     Stripe-->>Server: session.id, session.url
     Server->>DB: Update payments SET stripe_checkout_session_id = session.id
     Server-->>Client: { checkoutUrl, sessionId }
@@ -180,7 +180,16 @@ sequenceDiagram
 | `POST /api/payments/checkout-session` (`/payments/checkout-session`) | Bearer JWT + CSRF | Create Checkout Session from DB price for `{ eventId }`; returns `{ sessionId, checkoutUrl }`. |
 | `GET /api/payments/status/:sessionId` (`/payments/status/:sessionId`) | Bearer JWT (owner-only) | Return current payment status for the caller's session. |
 | `GET /api/payments/history` (`/payments/history`) | Bearer JWT (owner-only) | Paginated list of caller's payment records. |
-| `POST /api/webhooks/stripe` (`/webhooks/stripe`) | `Stripe-Signature` (CSRF-exempt, raw body) | Process `checkout.session.completed`, `checkout.session.expired`, `payment_intent.payment_failed`, `charge.refunded`. |
+| `POST /api/webhooks/stripe` (`/webhooks/stripe`) | `Stripe-Signature` (CSRF-exempt, raw body) | Process `checkout.session.completed`, `checkout.session.expired`, `payment_intent.payment_failed`, `charge.refunded` using event-specific correlation below. |
+
+### Webhook Correlation Rules
+When calling `stripe.checkout.sessions.create`, always set both `client_reference_id` **and** `payment_intent_data.metadata.client_reference_id` (plus `payment_id`) so correlation exists immediately before any PaymentIntent failure can arrive:
+
+| Webhook event | Primary lookup | Fallback lookup | Side effect |
+|---|---|---|---|
+| `checkout.session.completed` / `checkout.session.expired` | `stripe_checkout_session_id` (`session.id`) | `session.client_reference_id` | Persist `stripe_payment_intent_id` when present |
+| `payment_intent.payment_failed` | `stripe_payment_intent_id` (`pi.id`) | `pi.metadata.client_reference_id` | Persist `stripe_payment_intent_id` (`pi.id`) |
+| `charge.refunded` | `stripe_payment_intent_id` (`charge.payment_intent`) | `charge.metadata.client_reference_id` | Update `amount_refunded_minor`; transition to `refunded` only on full refund |
 
 ---
 
@@ -191,7 +200,7 @@ sequenceDiagram
 | **Price tampering** (client sends amount/currency) | Critical | Client sends only `eventId`. Server reads `price_minor` and `currency` from PostgreSQL and validates against currency allowlist bounds. |
 | **Forged webhook / spoofed payment** | Critical | Verify `Stripe-Signature` using `stripe.webhooks.constructEvent(rawBody, sig, STRIPE_WEBHOOK_SECRET)`; reject invalid/missing signatures with `400`. |
 | **Webhook replay / duplicate / out-of-order delivery** | High | Claim event with `INSERT INTO stripe_webhook_events (...) ON CONFLICT (event_id) DO NOTHING RETURNING event_id` (no aborted transaction). Validate state transitions under `SELECT ... FOR UPDATE`. On handler error or unknown session ID, roll back and return `500` so Stripe retries (never return `200 OK` on partial failure). |
-| **Checkout → webhook race condition** | High | Insert `pending` `payments` row with `client_reference_id` **before** calling `checkout.sessions.create`. Webhook matches by `stripe_checkout_session_id` or `client_reference_id`; if missing, return `500` so Stripe retries. |
+| **Checkout → webhook race condition** | High | Insert `pending` `payments` row with `client_reference_id` **before** calling `checkout.sessions.create`, and propagate `client_reference_id` to both the Session and `payment_intent_data.metadata`. Webhook correlates per the table above; if no row matches, return `500` so Stripe retries. |
 | **Fake redirect (`?status=paid`)** | High | Return page always polls `GET /payments/status/:sessionId` backed by DB state updated only by verified webhooks. |
 | **`onlineLocation` leakage across endpoints** | High | Centralize gating in `EventModel.toClient({ canViewLocation })` with batched entitlement lookup across `GET /event/:id`, `GET /events`, `GET /new_events`, `GET /user_new_events`, and `GET /search`. Add tests specifically asserting `GET /search` omits `onlineLocation` for unpaid paid events. |
 | **IDOR on payment status/history** | High | Scope all reads with `WHERE user_profile_id = $callerProfileId`; return `404` for non-owned records. Keep `user_account.id` vs `user_profile.id` explicit. |
