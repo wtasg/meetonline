@@ -5,6 +5,22 @@
 # Only rebuild the e2e image when package.json changes.
 
 services:
+  database:
+    environment:
+      - POSTGRES_PASSWORD=${E2E_DB_PASSWORD:-e2e_test_password}
+
+  server:
+    environment:
+      - DB_HOST=database
+      - DB_PORT=5432
+      - DB_NAME=meetonline
+      - DB_USER=meetonline_user
+      - DB_PASSWORD=${E2E_DB_PASSWORD:-e2e_test_password}
+      - SERVER_HTTP_PORT=9006
+      - SERVER_HTTPS_PORT=9443
+      - JWT_SECRET=${E2E_JWT_SECRET:-e2e_test_jwt_secret_not_for_production}
+      - ALLOWED_ORIGINS=https://meet.online:5173,https://localhost:5173,https://localhost:5180,https://meet.online:5180
+
   e2e:
     build:
       context: ./client/react-client-app

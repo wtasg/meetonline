@@ -63,7 +63,7 @@ services:
     ports:
       - "54321:5432"
     volumes:
-      - db_data:/var/lib/postgresql:Z
+      - db_data:/var/lib/postgresql
     restart: no
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
