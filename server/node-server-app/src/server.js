@@ -37,6 +37,7 @@ import { setupSearchHandler } from "./handlers/searchHandler.js";
 import { setupNotificationHandler } from "./handlers/notificationHandler.js";
 import { setupAttendanceHandler } from "./handlers/attendanceHandler.js";
 import { setupPaymentHandler } from "./handlers/paymentHandler.js";
+import { validateStripeEnvironment } from "./utils/stripe.js";
 import { startBatchDeletionProcessor } from "./utils/batchDeletion.js";
 
 const app = express();
@@ -51,6 +52,7 @@ app.set("trust proxy", 1);
 /* process environment */
 const isProduction = process.env.NODE_ENV === "production";
 loadEnv(process.env.NODE_ENV);
+validateStripeEnvironment();
 
 /* setup database connection */
 await dbStart();
