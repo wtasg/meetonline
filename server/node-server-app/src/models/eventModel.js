@@ -34,6 +34,13 @@ const eventKeyMap = {
     end_at: "endAt",
     isPaid: "is_paid",
     is_paid: "isPaid",
+    priceMinor: "price_minor",
+    price_minor: "priceMinor",
+    currency: "currency",
+    stripeProductId: "stripe_product_id",
+    stripe_product_id: "stripeProductId",
+    stripePriceId: "stripe_price_id",
+    stripe_price_id: "stripePriceId",
     isBroadcast: "is_broadcast",
     is_broadcast: "isBroadcast",
     broadcastType: "broadcast_type",
@@ -77,6 +84,10 @@ class EventModel {
         this.startAt = null;
         this.endAt = null;
         this.isPaid = false;
+        this.priceMinor = 0;
+        this.currency = "usd";
+        this.stripeProductId = null;
+        this.stripePriceId = null;
         this.isBroadcast = false;
         this.broadcastType = null;
         this.tags = null;
@@ -117,6 +128,10 @@ class EventModel {
         instance.startAt = toISOStringOrEmpty(row.start_at);
         instance.endAt = toISOStringOrEmpty(row.end_at);
         instance.isPaid = Boolean(row.is_paid);
+        instance.priceMinor = Number(row.price_minor ?? 0);
+        instance.currency = row.currency ?? "usd";
+        instance.stripeProductId = row.stripe_product_id ?? "";
+        instance.stripePriceId = row.stripe_price_id ?? "";
         instance.isBroadcast = Boolean(row.is_broadcast);
         instance.broadcastType = row.broadcast_type ?? "";
         instance.tags = row.tags ?? "";
@@ -160,6 +175,10 @@ class EventModel {
         instance.startAt = new Date().toISOString();
         instance.endAt = new Date(Date.now() + 3600 * 1000).toISOString();
         instance.isPaid = false;
+        instance.priceMinor = 0;
+        instance.currency = "usd";
+        instance.stripeProductId = "";
+        instance.stripePriceId = "";
         instance.isBroadcast = false;
         instance.broadcastType = "";
         instance.tags = "";
@@ -182,12 +201,16 @@ class EventModel {
 
     /**
      * Converts the model to a client-safe plain object.
+     * @param {{ canViewLocation?: boolean }} [options] - Serialization options.
      * @returns {Object} Plain object without internal properties.
      */
-    toClient() {
+    toClient({ canViewLocation = true } = {}) {
         const obj = pojo(this);
         delete obj.__isDefault;
         delete obj.__isNull;
+        if (this.isPaid && !canViewLocation) {
+            obj.onlineLocation = "";
+        }
         return obj;
     }
 }

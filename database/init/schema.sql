@@ -124,6 +124,10 @@ create table if not exists event
 
     -- Payment
     is_paid                    boolean   default false             not null,
+    price_minor                integer   default 0                 not null,
+    currency                   varchar(3) default 'usd'            not null,
+    stripe_product_id          varchar(128),
+    stripe_price_id            varchar(128),
 
     -- Broadcast
     is_broadcast               boolean   default false             not null,
@@ -163,6 +167,10 @@ comment on column event.online_location is 'Meeting URL or Meeting ID';
 comment on column event.start_at is 'Event start timestamp';
 comment on column event.end_at is 'Event end time';
 comment on column event.is_paid is 'Whether the event requires payment';
+comment on column event.price_minor is 'Event price in smallest currency unit (0 for free events)';
+comment on column event.currency is 'Lowercase ISO-4217 currency code';
+comment on column event.stripe_product_id is 'Optional Stripe product ID';
+comment on column event.stripe_price_id is 'Optional Stripe price ID';
 comment on column event.is_broadcast is 'Whether the event is a broadcast (YT Live, Twitch, prerecorded)';
 comment on column event.broadcast_type is 'Type of broadcast: youtube, twitch, prerecorded';
 comment on column event.tags is 'hashtag for event';
@@ -195,6 +203,18 @@ alter table event
 alter table event
     add constraint event_broadcast_type_check
         check (broadcast_type IS NULL OR broadcast_type IN ('youtube', 'twitch', 'prerecorded'));
+
+alter table event
+    add constraint event_price_minor_check
+        check (price_minor >= 0);
+
+alter table event
+    add constraint event_currency_check
+        check (currency ~ '^[a-z]{3}$');
+
+alter table event
+    add constraint event_paid_price_check
+        check ((is_paid AND price_minor > 0) OR (NOT is_paid AND price_minor = 0));
 -- Indexes
 create index if not exists event_start_at_index
     on event (start_at);
@@ -485,7 +505,7 @@ create table if not exists user_notifications
 comment on table user_notifications is 'User notifications';
 comment on column user_notifications.id is 'Primary key for user_notifications table';
 comment on column user_notifications.user_profile_id is 'FK: user_profile.id';
-comment on column user_notifications.type is 'Type of notification: comment, event_create, event_modify, event_delete, group_create, group_modify, group_delete, message, system, other';
+comment on column user_notifications.type is 'Type of notification: comment, event_create, event_modify, event_delete, group_create, group_modify, group_delete, payment_succeeded, payment_failed, payment_refunded, message, system, other';
 comment on column user_notifications.source is 'Source ID (profile_id, event_id, group_id, etc.)';
 comment on column user_notifications.message is 'Notification message text';
 comment on column user_notifications.created_at is 'Record creation timestamp';
@@ -507,7 +527,7 @@ alter table user_notifications
 
 alter table user_notifications
     add constraint user_notifications_type_check
-        check (type IN ('comment', 'event_create', 'event_modify', 'event_delete', 'group_create', 'group_modify', 'group_delete', 'message', 'system', 'other'));
+        check (type IN ('comment', 'event_create', 'event_modify', 'event_delete', 'group_create', 'group_modify', 'group_delete', 'payment_succeeded', 'payment_failed', 'payment_refunded', 'message', 'system', 'other'));
 
 create index if not exists user_notifications_user_profile_id_index
     on user_notifications (user_profile_id);
@@ -608,6 +628,127 @@ alter table user_oauth_connections
 create index if not exists user_oauth_connections_user_id_index
     on user_oauth_connections (user_id);
 -- USER OAUTH CONNECTIONS : END
+
+-- STRIPE CUSTOMERS : START
+create table if not exists stripe_customers
+(
+    user_id            bigint                              not null,
+    stripe_customer_id varchar(128)                        not null,
+    created_at         timestamp default CURRENT_TIMESTAMP not null
+);
+
+comment on table stripe_customers is 'Maps user_account.id to Stripe customer IDs';
+comment on column stripe_customers.user_id is 'FK: user_account.id';
+comment on column stripe_customers.stripe_customer_id is 'Unique Stripe customer ID';
+
+alter table stripe_customers
+    owner to current_user;
+
+alter table stripe_customers
+    add constraint stripe_customers_pk
+        primary key (user_id);
+
+alter table stripe_customers
+    add constraint stripe_customers_stripe_id_key
+        unique (stripe_customer_id);
+
+alter table stripe_customers
+    add constraint stripe_customers_user_id_fk
+        foreign key (user_id) references user_account (id) on delete cascade;
+-- STRIPE CUSTOMERS : END
+
+-- PAYMENTS : START
+create table if not exists payments
+(
+    id                                 bigserial,
+    user_profile_id                    bigint                              not null,
+    event_id                           bigint                              not null,
+    client_reference_id                uuid                                not null,
+    stripe_checkout_session_id         varchar(256),
+    stripe_checkout_session_expires_at timestamp,
+    stripe_payment_intent_id           varchar(256),
+    amount_minor                       integer                             not null,
+    amount_refunded_minor              integer   default 0                 not null,
+    currency                           varchar(3)                          not null,
+    status                             varchar(32)                         not null,
+    created_at                         timestamp default CURRENT_TIMESTAMP not null,
+    modified_at                        timestamp default CURRENT_TIMESTAMP not null
+);
+
+comment on table payments is 'One-time Stripe Checkout payments for paid events';
+comment on column payments.user_profile_id is 'FK: user_profile.id';
+comment on column payments.event_id is 'FK: event.id';
+comment on column payments.client_reference_id is 'Stable UUID idempotency and webhook correlation key';
+comment on column payments.amount_minor is 'Immutable snapshot amount in smallest currency unit';
+comment on column payments.amount_refunded_minor is 'Monotonic cumulative refunded amount in smallest currency unit';
+
+alter table payments
+    owner to current_user;
+
+alter table payments
+    add constraint payments_pk
+        primary key (id);
+
+alter table payments
+    add constraint payments_client_reference_id_key
+        unique (client_reference_id);
+
+alter table payments
+    add constraint payments_stripe_checkout_session_id_key
+        unique (stripe_checkout_session_id);
+
+alter table payments
+    add constraint payments_user_profile_id_fk
+        foreign key (user_profile_id) references user_profile (id);
+
+alter table payments
+    add constraint payments_event_id_fk
+        foreign key (event_id) references event (id);
+
+alter table payments
+    add constraint payments_amount_minor_check
+        check (amount_minor > 0);
+
+alter table payments
+    add constraint payments_amount_refunded_check
+        check (amount_refunded_minor >= 0 AND amount_refunded_minor <= amount_minor);
+
+alter table payments
+    add constraint payments_currency_check
+        check (currency ~ '^[a-z]{3}$');
+
+alter table payments
+    add constraint payments_status_check
+        check (status IN ('pending', 'succeeded', 'failed', 'expired', 'refunded'));
+
+create index if not exists payments_user_profile_created_at_index
+    on payments (user_profile_id, created_at desc);
+
+create index if not exists payments_event_user_status_index
+    on payments (event_id, user_profile_id, status);
+
+create unique index if not exists payments_succeeded_unique_index
+    on payments (event_id, user_profile_id)
+    where status = 'succeeded';
+-- PAYMENTS : END
+
+-- STRIPE WEBHOOK EVENTS : START
+create table if not exists stripe_webhook_events
+(
+    event_id     varchar(256)                        not null,
+    type         varchar(128)                        not null,
+    processed_at timestamp default CURRENT_TIMESTAMP not null
+);
+
+comment on table stripe_webhook_events is 'Committed Stripe webhook event IDs for idempotency';
+
+alter table stripe_webhook_events
+    owner to current_user;
+
+alter table stripe_webhook_events
+    add constraint stripe_webhook_events_pk
+        primary key (event_id);
+-- STRIPE WEBHOOK EVENTS : END
 
 -- SEED DATA : START
 
