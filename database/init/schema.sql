@@ -212,6 +212,11 @@ alter table event
     add constraint event_currency_check
         check (currency ~ '^[a-z]{3}$');
 
+-- NOTE: schema.sql targets fresh database initialization. When upgrading an
+-- existing DB that already contains is_paid = true rows with price_minor = 0,
+-- backfill valid prices (or set is_paid = false for legacy unpaid listings)
+-- before adding event_paid_price_check:
+--   UPDATE event SET is_paid = false WHERE is_paid = true AND price_minor = 0;
 alter table event
     add constraint event_paid_price_check
         check ((is_paid AND price_minor > 0) OR (NOT is_paid AND price_minor = 0));

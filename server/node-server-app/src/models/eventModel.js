@@ -201,10 +201,12 @@ class EventModel {
 
     /**
      * Converts the model to a client-safe plain object.
+     * Defaults to fail-closed (canViewLocation = false) so paid events never
+     * leak onlineLocation unless the caller explicitly authorizes it.
      * @param {{ canViewLocation?: boolean }} [options] - Serialization options.
      * @returns {Object} Plain object without internal properties.
      */
-    toClient({ canViewLocation = true } = {}) {
+    toClient({ canViewLocation = false } = {}) {
         const obj = pojo(this);
         delete obj.__isDefault;
         delete obj.__isNull;

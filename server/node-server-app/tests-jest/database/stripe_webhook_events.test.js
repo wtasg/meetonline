@@ -21,4 +21,8 @@ describe("claimWebhookEvent", () => {
         const claimed = await claimWebhookEvent("evt_dup", "checkout.session.completed", mockClient);
         expect(claimed).toBe(false);
     });
+
+    it("throws when called without a transaction client", async () => {
+        await expect(claimWebhookEvent("evt_no_tx", "checkout.session.completed")).rejects.toThrow(TypeError);
+    });
 });

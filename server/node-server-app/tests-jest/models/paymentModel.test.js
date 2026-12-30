@@ -75,6 +75,7 @@ describe("EventModel pricing & location gating", () => {
             currency: "usd",
         });
 
+        expect(event.toClient().onlineLocation).toBe("");
         expect(event.toClient({ canViewLocation: false }).onlineLocation).toBe("");
         expect(event.toClient({ canViewLocation: true }).onlineLocation).toBe("https://meet.example.com/secret");
         expect(event.toClient().priceMinor).toBe(2000);
