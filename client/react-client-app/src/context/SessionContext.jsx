@@ -1,9 +1,8 @@
-import { createContext, useState, useCallback } from "react";
+import { useState, useCallback } from "react";
+import { SessionContext } from "./sessionContext.js";
 import { hasUserSession as checkSession, username as getUsername, displayName as getDisplayName } from "../utils/session";
 import { fetchUserSettings } from "../net/userSettings.js";
 import { applyThemeConfig } from "../utils/theme.ts";
-
-const SessionContext = createContext(null);
 
 /**
  * Provider component that manages session state globally
@@ -57,4 +56,4 @@ function SessionProvider({ children }) {
     );
 }
 
-export { SessionContext, SessionProvider };
+export { SessionProvider };
