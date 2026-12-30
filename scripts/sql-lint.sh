@@ -5,8 +5,19 @@ set -e
 
 # Move to repo root
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/dry-run.sh
+source "$SCRIPT_DIR/lib/dry-run.sh"
+parse_dry_run_flags "$@"
+print_mode_banner
+
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT" || exit 1
+
+if $DRY_RUN; then
+    echo "[dry-run] docker build -t meetonline-sql-lint:latest -f database/Dockerfile.lint database/ (if image missing)"
+    echo "[dry-run] docker run --rm -v \"$REPO_ROOT:/workspace:ro\" -v \"$REPO_ROOT/.sqlfluff:/workspace/.sqlfluff:ro\" -w /workspace meetonline-sql-lint:latest sqlfluff lint database/init/schema.sql"
+    exit 0
+fi
 
 # Check if Docker is available
 if ! command -v docker &> /dev/null; then

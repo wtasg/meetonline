@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/dry-run.sh
+source "$SCRIPT_DIR/lib/dry-run.sh"
+parse_dry_run_flags "$@"
+print_mode_banner
+
 # Colors and formatting
 BLUE='\033[0;34m'
 GREEN='\033[0;32m'
@@ -18,7 +24,7 @@ echo -e "${BLUE}--------------------------------------------------${NC}"
 echo -e "${BLUE}${INFO}Processing Server (server/node-server-app)...${NC}"
 echo -e "${BLUE}--------------------------------------------------${NC}"
 cd server/node-server-app || exit
-npm ci
+run_cmd npm ci
 SERVER_EXIT_CODE=$?
 
 # Client
@@ -26,11 +32,13 @@ echo -e "${BLUE}--------------------------------------------------${NC}"
 echo -e "${BLUE}${INFO}Processing Client (client/react-client-app)...${NC}"
 echo -e "${BLUE}--------------------------------------------------${NC}"
 cd ../../client/react-client-app || exit
-npm ci
+run_cmd npm ci
 CLIENT_EXIT_CODE=$?
 
 echo -e "${BLUE}--------------------------------------------------${NC}"
-if [ $SERVER_EXIT_CODE -eq 0 ] && [ $CLIENT_EXIT_CODE -eq 0 ]; then
+if $DRY_RUN; then
+    echo -e "${BLUE}[dry-run] Clean install skipped (no commands executed).${NC}"
+elif [ $SERVER_EXIT_CODE -eq 0 ] && [ $CLIENT_EXIT_CODE -eq 0 ]; then
     echo -e "${GREEN}${SUCCESS}Clean install complete.${NC}"
 else
     echo -e "${BLUE}Install finished with errors.${NC}"

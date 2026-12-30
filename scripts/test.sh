@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
 # Unified test runner for meetonline project
-# Usage: ./scripts/test.sh [all|server|client|e2e]
-# Default: all
+# Usage: ./scripts/test.sh [all|server|client|e2e] [--dry-run | --execute]
+# Default: all, --dry-run
 
 set -e
 
@@ -15,11 +15,16 @@ NC='\033[0m' # No Color
 
 # Move to repo root
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/dry-run.sh
+source "$SCRIPT_DIR/lib/dry-run.sh"
+parse_dry_run_flags "$@"
+print_mode_banner
+
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 cd "$REPO_ROOT" || exit 1
 
-# Parse argument
-TARGET="${1:-all}"
+# Parse target argument
+TARGET="${REMAINING_ARGS[0]:-all}"
 
 # Track results
 SERVER_RESULT=0
@@ -29,7 +34,7 @@ E2E_RESULT=0
 run_server_tests() {
     echo -e "${CYAN}ℹ️  Running server tests...${NC}"
     cd "$REPO_ROOT/server/node-server-app" || exit 1
-    npm run test
+    run_cmd npm run test
     SERVER_RESULT=$?
     cd "$REPO_ROOT"
     if [[ "$SERVER_RESULT" -eq 0 ]]; then
@@ -42,7 +47,7 @@ run_server_tests() {
 run_client_tests() {
     echo -e "${CYAN}ℹ️  Running client tests...${NC}"
     cd "$REPO_ROOT/client/react-client-app" || exit 1
-    npm run test -- --run
+    run_cmd npm run test -- --run
     CLIENT_RESULT=$?
     cd "$REPO_ROOT"
     if [[ "$CLIENT_RESULT" -eq 0 ]]; then
@@ -54,7 +59,11 @@ run_client_tests() {
 
 run_e2e_tests() {
     echo -e "${CYAN}ℹ️  Running E2E tests...${NC}"
-    "$SCRIPT_DIR/run-e2e.sh"
+    local mode_flag="--dry-run"
+    if ! $DRY_RUN; then
+        mode_flag="--execute"
+    fi
+    "$SCRIPT_DIR/run-e2e.sh" "$mode_flag"
     E2E_RESULT=$?
     if [[ "$E2E_RESULT" -eq 0 ]]; then
         echo -e "${GREEN}✅ E2E tests passed${NC}"
@@ -81,11 +90,13 @@ case "$TARGET" in
         run_e2e_tests
         ;;
     *)
-        echo -e "${YELLOW}Usage: $0 [all|server|client|e2e]${NC}"
-        echo "  all    - Run all tests (default)"
-        echo "  server - Run server unit tests"
-        echo "  client - Run client unit tests"
-        echo "  e2e    - Run end-to-end tests"
+        echo -e "${YELLOW}Usage: $0 [all|server|client|e2e] [--dry-run | --execute]${NC}"
+        echo "  all       - Run all tests (default)"
+        echo "  server    - Run server unit tests"
+        echo "  client    - Run client unit tests"
+        echo "  e2e       - Run end-to-end tests"
+        echo "  --dry-run - Print commands without executing (default)"
+        echo "  --execute - Execute commands"
         exit 1
         ;;
 esac
