@@ -1,15 +1,45 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle, Container, Label, Stack, Text } from "@wtasnorg/ui";
+import { Alert, AlertDescription, Card, CardContent, CardHeader, CardTitle, Container, Label, Stack, Text } from "@wtasnorg/ui";
+import { InvoiceList, getStripeCurrencyMultiplier } from "@wtasnorg/ui/billing";
 import { fetchUserAccount } from "../actions/userAccountActions.js";
+import { fetchPaymentHistory } from "../actions/paymentActions.js";
 import { ConnectedAccounts } from "./ConnectedAccounts";
 
 function UserAccount() {
     const [account, setAccount] = useState({ username: "", createdAt: "", modifiedAt: "" });
+    const [payments, setPayments] = useState([]);
+    const [paymentError, setPaymentError] = useState("");
     useEffect(() => {
         (async function () {
-            setAccount(await fetchUserAccount());
+            const [accountResult, paymentResult] = await Promise.all([
+                fetchUserAccount(),
+                fetchPaymentHistory(),
+            ]);
+            setAccount(accountResult);
+            if (paymentResult.ok) setPayments(paymentResult.payments || []);
+            else setPaymentError(paymentResult.message || "Could not load payment history.");
         })();
     }, []);
+
+    const invoices = payments.map((payment) => {
+        const currency = String(payment.currency || "usd").toUpperCase();
+        const status = {
+            pending: "open",
+            succeeded: "paid",
+            failed: "uncollectible",
+            expired: "void",
+            refunded: "void",
+        }[payment.status] || "open";
+        return {
+            id: String(payment.id),
+            number: `Event ${payment.eventId ?? "payment"}`,
+            date: payment.createdAt,
+            amount: Number(payment.amountMinor || 0) / getStripeCurrencyMultiplier(currency),
+            currency,
+            status,
+            description: payment.status === "refunded" ? "Refunded" : `Payment status: ${payment.status}`,
+        };
+    });
 
     return (
         <Container className="p-3">
@@ -41,6 +71,16 @@ function UserAccount() {
                         </Stack>
 
                         <ConnectedAccounts />
+                    </Stack>
+                </CardContent>
+            </Card>
+
+            <Card className="mt-6">
+                <CardHeader><CardTitle>Payment history</CardTitle></CardHeader>
+                <CardContent>
+                    <Stack gap="sm">
+                        {paymentError && <Alert variant="destructive"><AlertDescription>{paymentError}</AlertDescription></Alert>}
+                        <InvoiceList invoices={invoices} emptyMessage="No payments yet." />
                     </Stack>
                 </CardContent>
             </Card>

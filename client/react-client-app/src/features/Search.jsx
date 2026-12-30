@@ -1,5 +1,7 @@
-import { Alert, AlertDescription, Card, CardContent, CardDescription, CardHeader, CardTitle, Container, EmptyState, Heading, Input, Spinner, Stack, Text } from "@wtasnorg/ui";
+import { Alert, AlertDescription, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Container, EmptyState, Heading, Input, Spinner, Stack, Text } from "@wtasnorg/ui";
+import { formatStripeAmount } from "@wtasnorg/ui/billing";
 import { useSearch } from "../hooks/useSearch.js";
+import { navigateTo } from "../hooks/useNavigate.js";
 
 /**
  * Search component with client-side throttling
@@ -76,6 +78,18 @@ function Search() {
                                                     </Text>
                                                 </CardContent>
                                             )}
+                                            {event.isPaid && (
+                                                <CardContent>
+                                                    <Text variant="muted">
+                                                        {formatStripeAmount(event.priceMinor, { currency: String(event.currency || "usd").toUpperCase() })}
+                                                    </Text>
+                                                </CardContent>
+                                            )}
+                                            <CardContent>
+                                                <Button priority="secondary" onClick={() => navigateTo(`/event/${event.id}`)}>
+                                                    View event
+                                                </Button>
+                                            </CardContent>
                                         </Card>
                                     ))}
                                 </Stack>

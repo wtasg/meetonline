@@ -131,12 +131,18 @@ function Welcome() {
                             <EmptyState size="sm" title="No events yet." />
                         ) : (
                             events.map((event) => (
-                                <EventListItem
-                                    key={event.id}
-                                    event={event}
-                                    isAuthenticated={hasSession}
-                                    isMinimal={!hasSession}
-                                />
+                                <div key={event.id} className="space-y-2">
+                                    <EventListItem
+                                        event={event}
+                                        isAuthenticated={hasSession}
+                                        isMinimal={!hasSession}
+                                    />
+                                    {hasSession && (
+                                        <Button priority="secondary" size="sm" onClick={() => navigate(`/event/${event.id}`)}>
+                                            View event
+                                        </Button>
+                                    )}
+                                </div>
                             ))
                         )}
                     </Stack>

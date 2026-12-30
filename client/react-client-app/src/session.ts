@@ -22,7 +22,7 @@ const settings = new Storage(["local"]);
 // the rendered view always matches the address bar. The persisted path is
 // only used as a fallback when landing on the root URL.
 const urlPath = typeof window !== "undefined" && window.location?.pathname && window.location.pathname !== "/"
-    ? window.location.pathname + (window.location.hash || "")
+    ? window.location.pathname + (window.location.search || "") + (window.location.hash || "")
     : null;
 const existingLocation = urlPath ?? location?.retrieve("path") ?? "/";
 location.store("path", existingLocation);

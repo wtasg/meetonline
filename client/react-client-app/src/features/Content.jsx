@@ -9,6 +9,8 @@ import Event from "./Event";
 import Search from "./Search";
 import ThemePlayground from "./ThemePlayground";
 import { OAuthCallback } from "./OAuthCallback";
+import { EventDetail } from "./EventDetail";
+import { PaymentReturn } from "./PaymentReturn";
 import { useRoute } from "../hooks/useRoute";
 import { useNavigate } from "../hooks/useNavigate";
 import { useSession } from "../hooks/useSession";
@@ -35,7 +37,14 @@ function Content() {
     }
 
     const pathname = useRoute();
-    if (pathname.startsWith("/login")) {
+    const eventDetailMatch = pathname.match(/^\/event\/(\d+)/);
+    if (pathname.startsWith("/payments/success")) {
+        return hasSession && <PaymentReturn />;
+    } else if (pathname.startsWith("/payments/cancel")) {
+        return <PaymentReturn cancelled />;
+    } else if (eventDetailMatch) {
+        return hasSession && <EventDetail eventId={eventDetailMatch[1]} />;
+    } else if (pathname.startsWith("/login")) {
         return !hasSession && <Login onLogin={onLogin} />;
     } else if (pathname.startsWith("/signup")) {
         return !hasSession && <Signup onSignup={onSignup} />;

@@ -46,6 +46,14 @@ describe("useNavigate", () => {
             expect(location.retrieve("path")).toBe("/login#signup:true");
         });
 
+        it("preserves query params needed by payment return routes", () => {
+            window.history.replaceState({}, "", "/payments/success?session_id=cs_test_1");
+
+            syncPathFromBrowser();
+
+            expect(location.retrieve("path")).toBe("/payments/success?session_id=cs_test_1");
+        });
+
         it("keeps url and stored route in sync after a browser back navigation", async () => {
             // simulate: navigate to /login, then browser back
             navigateTo("/login");
