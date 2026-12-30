@@ -327,7 +327,7 @@ async function eventPATCH(req, res) {
 
         return res.status(200).json({
             ok: true,
-            event: event.toClient(),
+            event: event.toClient({ canViewLocation: true }),
             message: "Event updated successfully."
         });
     } catch (err) {
