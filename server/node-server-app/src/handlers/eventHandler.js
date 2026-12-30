@@ -169,10 +169,15 @@ async function eventGET(req, res) {
         const hasEntitlement = viewer?.id && !isOrganiser
             ? await hasSucceededPayment(event.id, viewer.id)
             : false;
+        const canViewLocation = Boolean(isOrganiser || hasEntitlement);
 
         return res.status(200).json({
             ok: true,
-            event: event.toClient({ canViewLocation: Boolean(isOrganiser || hasEntitlement) }),
+            event: {
+                ...event.toClient({ canViewLocation }),
+                canViewLocation: !event.isPaid || canViewLocation,
+                isOrganiser: Boolean(isOrganiser),
+            },
             message: "Success."
         });
     } catch (err) {

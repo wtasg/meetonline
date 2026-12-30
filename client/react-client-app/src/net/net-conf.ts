@@ -20,6 +20,9 @@ const CONF: NetConf = {
         USER_SETTINGS: "user_settings",
         EVENT: "event",
         EVENTS: "events",
+        PAYMENTS_CHECKOUT: "payments/checkout-session",
+        PAYMENTS_STATUS: "payments/status",
+        PAYMENTS_HISTORY: "payments/history",
         SEARCH: "search",
         OAUTH_CONNECTIONS: "user/oauth_connections",
     }

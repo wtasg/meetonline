@@ -21,6 +21,7 @@ import {
     Text,
     Textarea,
 } from "@wtasnorg/ui";
+import { formatStripeAmount, getStripeCurrencyMultiplier } from "@wtasnorg/ui/billing";
 import {
     createEvent,
     fetchEvents,
@@ -50,6 +51,8 @@ function Event() {
         startAt: "",
         endAt: "",
         isPaid: false,
+        priceMajor: "",
+        currency: "usd",
         isBroadcast: false,
         broadcastType: "",
         tags: "",
@@ -76,6 +79,16 @@ function Event() {
         e.preventDefault();
         setMessage({ text: "", state: MESSAGE_STATE.IDLE });
 
+        let priceMinor = 0;
+        if (formData.isPaid) {
+            const parsedMajor = Number(formData.priceMajor);
+            priceMinor = Math.round(parsedMajor * getStripeCurrencyMultiplier(formData.currency));
+            if (!Number.isFinite(parsedMajor) || parsedMajor <= 0 || !Number.isFinite(priceMinor) || priceMinor <= 0) {
+                setMessage({ text: "Please enter a valid positive ticket price.", state: MESSAGE_STATE.CLIENT_ERROR });
+                return;
+            }
+        }
+
         const result = await createEvent({
             title: formData.title,
             description: formData.description,
@@ -83,6 +96,8 @@ function Event() {
             startAt: formData.startAt,
             endAt: formData.endAt,
             isPaid: formData.isPaid,
+            priceMinor,
+            currency: formData.currency,
             isBroadcast: formData.isBroadcast,
             broadcastType: formData.broadcastType,
             tags: formData.tags,
@@ -105,6 +120,16 @@ function Event() {
         e.preventDefault();
         setMessage({ text: "", state: MESSAGE_STATE.IDLE });
 
+        let priceMinor = 0;
+        if (formData.isPaid) {
+            const parsedMajor = Number(formData.priceMajor);
+            priceMinor = Math.round(parsedMajor * getStripeCurrencyMultiplier(formData.currency));
+            if (!Number.isFinite(parsedMajor) || parsedMajor <= 0 || !Number.isFinite(priceMinor) || priceMinor <= 0) {
+                setMessage({ text: "Please enter a valid positive ticket price.", state: MESSAGE_STATE.CLIENT_ERROR });
+                return;
+            }
+        }
+
         const result = await updateEvent(selectedEvent.id, {
             title: formData.title,
             description: formData.description,
@@ -112,6 +137,8 @@ function Event() {
             startAt: formData.startAt,
             endAt: formData.endAt,
             isPaid: formData.isPaid,
+            priceMinor,
+            currency: formData.currency,
             isBroadcast: formData.isBroadcast,
             broadcastType: formData.broadcastType,
             tags: formData.tags,
@@ -169,6 +196,8 @@ function Event() {
             startAt: event.startAt ? event.startAt.slice(0, 16) : "",
             endAt: event.endAt ? event.endAt.slice(0, 16) : "",
             isPaid: event.isPaid || false,
+            priceMajor: event.priceMinor ? String(event.priceMinor / getStripeCurrencyMultiplier(event.currency || "usd")) : "",
+            currency: event.currency || "usd",
             isBroadcast: event.isBroadcast || false,
             broadcastType: event.broadcastType || "",
             tags: event.tags || "",
@@ -195,6 +224,8 @@ function Event() {
             startAt: "",
             endAt: "",
             isPaid: false,
+            priceMajor: "",
+            currency: "usd",
             isBroadcast: false,
             broadcastType: "",
             tags: "",
@@ -373,6 +404,49 @@ function Event() {
                                         </label>
                                     </Stack>
 
+                                    {formData.isPaid && (
+                                        <Grid cols={2} gap="md">
+                                            <Stack gap="xs">
+                                                <Label htmlFor="priceMajor">Ticket price *</Label>
+                                                <Input
+                                                    type="number"
+                                                    id="priceMajor"
+                                                    name="priceMajor"
+                                                    min={formData.currency === "gbp" ? "0.30" : formData.currency === "inr" ? "50.00" : "0.50"}
+                                                    max={formData.currency === "inr" ? "1000000.00" : "100000.00"}
+                                                    step="0.01"
+                                                    value={formData.priceMajor}
+                                                    onChange={handleInputChange}
+                                                    required
+                                                />
+                                            </Stack>
+                                            <Stack gap="xs">
+                                                <Label htmlFor="currency">Currency *</Label>
+                                                <select
+                                                    id="currency"
+                                                    name="currency"
+                                                    value={formData.currency}
+                                                    onChange={handleInputChange}
+                                                    className="form-input"
+                                                    required
+                                                >
+                                                    <option value="usd">USD</option>
+                                                    <option value="eur">EUR</option>
+                                                    <option value="gbp">GBP</option>
+                                                    <option value="inr">INR</option>
+                                                </select>
+                                            </Stack>
+                                            <Text variant="muted">
+                                                {formData.priceMajor && Number.isFinite(Number(formData.priceMajor))
+                                                    ? formatStripeAmount(
+                                                        Math.round(Number(formData.priceMajor) * getStripeCurrencyMultiplier(formData.currency)),
+                                                        { currency: formData.currency.toUpperCase() }
+                                                    )
+                                                    : "Enter a price in the selected currency."}
+                                            </Text>
+                                        </Grid>
+                                    )}
+
                                     {formData.isBroadcast && (
                                         <Stack gap="xs">
                                             <Label htmlFor="broadcastType">Broadcast Type</Label>
@@ -414,13 +488,18 @@ function Event() {
                         <CardContent>
                             <Stack gap="xs">
                                 <Text><strong>Description:</strong> {selectedEvent.description || "No description"}</Text>
-                                <Text><strong>Online Location:</strong> {selectedEvent.onlineLocation || "N/A"}</Text>
+                                {selectedEvent.isPaid && selectedEvent.priceMinor > 0 && (
+                                    <Text><strong>Price:</strong> {formatStripeAmount(selectedEvent.priceMinor, { currency: selectedEvent.currency?.toUpperCase() || "USD" })}</Text>
+                                )}
+                                {(!selectedEvent.isPaid || selectedEvent.canViewLocation === true) && (
+                                    <Text><strong>Online Location:</strong> {selectedEvent.onlineLocation || "N/A"}</Text>
+                                )}
                                 <Text><strong>Start:</strong> {formatDateTime(selectedEvent.startAt)}</Text>
                                 <Text><strong>End:</strong> {formatDateTime(selectedEvent.endAt)}</Text>
                                 <Text><strong>Tags:</strong> {selectedEvent.tags || "None"}</Text>
                                 <Text><strong>Categories:</strong> {selectedEvent.categories || "None"}</Text>
                                 <Stack direction="row" gap="xs" className="wrap">
-                                    {selectedEvent.isPaid && <Badge variant="warning" size="sm">Paid</Badge>}
+                                    {selectedEvent.isPaid && <Badge variant={selectedEvent.canViewLocation ? "success" : "warning"} size="sm">{selectedEvent.canViewLocation ? (selectedEvent.isOrganiser ? "Paid · Organiser" : "Paid · Enrolled") : "Paid event"}</Badge>}
                                     {selectedEvent.isBroadcast && <Badge variant="outline" size="sm">Broadcast: {selectedEvent.broadcastType || "?"}</Badge>}
                                     {selectedEvent.isInteractive && <Badge variant="success" size="sm">Interactive</Badge>}
                                     {selectedEvent.isAnonymous && <Badge variant="secondary" size="sm">Allows Anonymous</Badge>}

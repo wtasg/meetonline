@@ -8,6 +8,8 @@ export interface EventData {
     startAt: string;
     endAt: string;
     isPaid: boolean;
+    priceMinor?: number;
+    currency?: string;
     isBroadcast: boolean;
     broadcastType: string;
     tags: string;
@@ -42,6 +44,8 @@ async function createEvent({
     startAt,
     endAt,
     isPaid,
+    priceMinor,
+    currency,
     isBroadcast,
     broadcastType,
     tags,
@@ -65,6 +69,8 @@ async function createEvent({
                 startAt,
                 endAt,
                 isPaid,
+                priceMinor: isPaid ? priceMinor : 0,
+                currency: currency || "usd",
                 isBroadcast,
                 broadcastType,
                 tags,

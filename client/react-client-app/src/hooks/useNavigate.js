@@ -14,7 +14,7 @@ function navigateTo(path) {
  * where the URL changes without a full page load.
  */
 function syncPathFromBrowser() {
-    const path = window.location.pathname + (window.location.hash || "");
+    const path = window.location.pathname + (window.location.search || "") + (window.location.hash || "");
     location.store("path", path);
     document.dispatchEvent(new Event("route_changed"));
 }
