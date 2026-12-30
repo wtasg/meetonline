@@ -1,19 +1,30 @@
+import { lazy, Suspense } from "react";
+import { Spinner } from "@wtasnorg/ui";
 import { Welcome } from "../components/Welcome";
 import { Login } from "./Login";
 import { Signup } from "./Signup";
 import { authTokenAction, signupAction } from "../actions/authActions";
-import { UserAccount } from "./UserAccount";
-import { UserProfile } from "./UserProfile";
-import Group from "./Group";
-import Event from "./Event";
-import Search from "./Search";
-import ThemePlayground from "./ThemePlayground";
-import { OAuthCallback } from "./OAuthCallback";
-import { EventDetail } from "./EventDetail";
-import { PaymentReturn } from "./PaymentReturn";
 import { useRoute } from "../hooks/useRoute";
 import { useNavigate } from "../hooks/useNavigate";
 import { useSession } from "../hooks/useSession";
+
+const UserAccount = lazy(() => import("./UserAccount").then((m) => ({ default: m.UserAccount })));
+const UserProfile = lazy(() => import("./UserProfile").then((m) => ({ default: m.UserProfile })));
+const Group = lazy(() => import("./Group"));
+const Event = lazy(() => import("./Event"));
+const Search = lazy(() => import("./Search"));
+const ThemePlayground = lazy(() => import("./ThemePlayground"));
+const OAuthCallback = lazy(() => import("./OAuthCallback").then((m) => ({ default: m.OAuthCallback })));
+const EventDetail = lazy(() => import("./EventDetail").then((m) => ({ default: m.EventDetail })));
+const PaymentReturn = lazy(() => import("./PaymentReturn").then((m) => ({ default: m.PaymentReturn })));
+
+function RouteFallback() {
+    return (
+        <div className="flex min-h-[40vh] items-center justify-center">
+            <Spinner size="lg" label="Loading..." />
+        </div>
+    );
+}
 
 function Content() {
     const { hasSession, login } = useSession();
@@ -38,38 +49,39 @@ function Content() {
 
     const pathname = useRoute();
     const eventDetailMatch = pathname.match(/^\/event\/(\d+)/);
+
+    let view;
     if (pathname.startsWith("/payments/success")) {
-        return hasSession && <PaymentReturn />;
+        view = hasSession && <PaymentReturn />;
     } else if (pathname.startsWith("/payments/cancel")) {
-        return <PaymentReturn cancelled />;
+        view = <PaymentReturn cancelled />;
     } else if (eventDetailMatch) {
-        return hasSession && <EventDetail eventId={eventDetailMatch[1]} />;
+        view = hasSession && <EventDetail eventId={eventDetailMatch[1]} />;
     } else if (pathname.startsWith("/login")) {
-        return !hasSession && <Login onLogin={onLogin} />;
+        view = !hasSession && <Login onLogin={onLogin} />;
     } else if (pathname.startsWith("/signup")) {
-        return !hasSession && <Signup onSignup={onSignup} />;
+        view = !hasSession && <Signup onSignup={onSignup} />;
     } else if (pathname.startsWith("/oauth/callback")) {
-        return <OAuthCallback />;
+        view = <OAuthCallback />;
     } else if (pathname.startsWith("/account")) {
-        return hasSession && <UserAccount />;
+        view = hasSession && <UserAccount />;
     } else if (pathname.startsWith("/profile")) {
-        return hasSession && <UserProfile />;
+        view = hasSession && <UserProfile />;
     } else if (pathname.startsWith("/groups")) {
-        return hasSession && <Group />;
+        view = hasSession && <Group />;
     } else if (pathname.startsWith("/events")) {
-        return hasSession && <Event />;
+        view = hasSession && <Event />;
     } else if (pathname.startsWith("/search")) {
-        return hasSession && <Search />;
+        view = hasSession && <Search />;
     } else if (pathname.startsWith("/theme-playground")) {
-        return <ThemePlayground />;
+        view = <ThemePlayground />;
     } else if (pathname.startsWith("/")) {
-        return <Welcome />;
+        view = <Welcome />;
     } else {
-        return <>
-            ERROR
-        </>;
+        view = <>ERROR</>;
     }
 
+    return <Suspense fallback={<RouteFallback />}>{view}</Suspense>;
 }
 
 export { Content };
