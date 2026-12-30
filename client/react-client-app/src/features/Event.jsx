@@ -1,6 +1,27 @@
 import { useState, useEffect } from "react";
 import { CheckCircle, XCircle } from "lucide-react";
 import {
+    Alert,
+    AlertDescription,
+    Badge,
+    Button,
+    Card,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+    Container,
+    EmptyState,
+    Grid,
+    Heading,
+    Input,
+    Label,
+    Stack,
+    Text,
+    Textarea,
+} from "@wtasnorg/ui";
+import {
     createEvent,
     fetchEvents,
     fetchEvent,
@@ -22,7 +43,6 @@ function Event() {
     const [isEditing, setIsEditing] = useState(false);
     const [message, setMessage] = useState({ text: "", state: MESSAGE_STATE.IDLE });
 
-    // Form state
     const [formData, setFormData] = useState({
         title: "",
         description: "",
@@ -199,234 +219,252 @@ function Event() {
     }
 
     return (
-        <div className="container p-3">
-            <h2>Events</h2>
+        <Container className="p-3">
+            <Stack gap="md">
+                <Heading level={2}>Events</Heading>
 
-            {message.state !== MESSAGE_STATE.IDLE && (
-                <div className={`message ${message.state === MESSAGE_STATE.SUCCESS ? "message--success" : "message--error"}`}>
-                    {message.state === MESSAGE_STATE.SUCCESS ? <CheckCircle size={20} /> : <XCircle size={20} />}
-                    {message.text}
-                </div>
-            )}
-
-            <div className="mb-3">
-                <button onClick={handleCreateClick} className="btn btn-primary">
-                    Create New Event
-                </button>
-            </div>
-
-            {/* Create/Edit Form */}
-            {(isCreating || isEditing) && (
-                <form onSubmit={isEditing ? handleUpdateEvent : handleCreateEvent} className="form-container mb-4">
-                    <h3>{isEditing ? "Edit Event" : "Create Event"}</h3>
-                    <p className="form-hint mb-3">Fields marked with * are required</p>
-
-                    <div className="form-group">
-                        <label htmlFor="title" className="form-label">Title *</label>
-                        <input
-                            type="text"
-                            id="title"
-                            name="title"
-                            value={formData.title}
-                            onChange={handleInputChange}
-                            required
-                            className="form-input"
-                        />
-                    </div>
-
-                    <div className="form-group">
-                        <label htmlFor="description" className="form-label">Description</label>
-                        <textarea
-                            id="description"
-                            name="description"
-                            value={formData.description}
-                            onChange={handleInputChange}
-                            rows={3}
-                            className="form-input"
-                        />
-                    </div>
-
-                    <div className="form-group">
-                        <label htmlFor="onlineLocation" className="form-label">Online Location (URL)</label>
-                        <input
-                            type="text"
-                            id="onlineLocation"
-                            name="onlineLocation"
-                            value={formData.onlineLocation}
-                            onChange={handleInputChange}
-                            className="form-input"
-                        />
-                    </div>
-
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label htmlFor="startAt" className="form-label">Start Time *</label>
-                            <input
-                                type="datetime-local"
-                                id="startAt"
-                                name="startAt"
-                                value={formData.startAt}
-                                onChange={handleInputChange}
-                                required
-                                className="form-input"
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label htmlFor="endAt" className="form-label">End Time *</label>
-                            <input
-                                type="datetime-local"
-                                id="endAt"
-                                name="endAt"
-                                value={formData.endAt}
-                                onChange={handleInputChange}
-                                required
-                                className="form-input"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label htmlFor="tags" className="form-label">Tags</label>
-                            <input
-                                type="text"
-                                id="tags"
-                                name="tags"
-                                value={formData.tags}
-                                onChange={handleInputChange}
-                                placeholder="e.g., tech, webinar"
-                                className="form-input"
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label htmlFor="categories" className="form-label">Categories</label>
-                            <input
-                                type="text"
-                                id="categories"
-                                name="categories"
-                                value={formData.categories}
-                                onChange={handleInputChange}
-                                placeholder="e.g., education, business"
-                                className="form-input"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="form-checkbox-group mb-3">
-                        <label className="form-checkbox-label">
-                            <input
-                                type="checkbox"
-                                name="isPaid"
-                                checked={formData.isPaid}
-                                onChange={handleInputChange}
-                            />
-                            Paid Event
-                        </label>
-                        <label className="form-checkbox-label">
-                            <input
-                                type="checkbox"
-                                name="isBroadcast"
-                                checked={formData.isBroadcast}
-                                onChange={handleInputChange}
-                            />
-                            Broadcast
-                        </label>
-                        <label className="form-checkbox-label">
-                            <input
-                                type="checkbox"
-                                name="isInteractive"
-                                checked={formData.isInteractive}
-                                onChange={handleInputChange}
-                            />
-                            Interactive
-                        </label>
-                        <label className="form-checkbox-label">
-                            <input
-                                type="checkbox"
-                                name="isAnonymous"
-                                checked={formData.isAnonymous}
-                                onChange={handleInputChange}
-                            />
-                            Allow Anonymous
-                        </label>
-                    </div>
-
-                    {formData.isBroadcast && (
-                        <div className="form-group">
-                            <label htmlFor="broadcastType" className="form-label">Broadcast Type</label>
-                            <select
-                                id="broadcastType"
-                                name="broadcastType"
-                                value={formData.broadcastType}
-                                onChange={handleInputChange}
-                                className="form-input"
-                            >
-                                <option value="">Select type...</option>
-                                <option value="youtube">YouTube</option>
-                                <option value="twitch">Twitch</option>
-                                <option value="prerecorded">Pre-recorded</option>
-                            </select>
-                        </div>
-                    )}
-
-                    <div className="form-actions">
-                        <button type="submit" className="btn btn-primary">
-                            {isEditing ? "Update Event" : "Create Event"}
-                        </button>
-                        <button type="button" className="btn" onClick={() => { setIsCreating(false); setIsEditing(false); resetForm(); }}>
-                            Cancel
-                        </button>
-                    </div>
-                </form>
-            )}
-
-            {/* Event Detail View */}
-            {selectedEvent && !isEditing && (
-                <div className="detail-card">
-                    <h3>{selectedEvent.title}</h3>
-                    <p><strong>Description:</strong> {selectedEvent.description || "No description"}</p>
-                    <p><strong>Online Location:</strong> {selectedEvent.onlineLocation || "N/A"}</p>
-                    <p><strong>Start:</strong> {formatDateTime(selectedEvent.startAt)}</p>
-                    <p><strong>End:</strong> {formatDateTime(selectedEvent.endAt)}</p>
-                    <p><strong>Tags:</strong> {selectedEvent.tags || "None"}</p>
-                    <p><strong>Categories:</strong> {selectedEvent.categories || "None"}</p>
-                    <p><strong>Options:</strong>
-                        {selectedEvent.isPaid && " [Paid]"}
-                        {selectedEvent.isBroadcast && ` [Broadcast: ${selectedEvent.broadcastType || "?"}]`}
-                        {selectedEvent.isInteractive && " [Interactive]"}
-                        {selectedEvent.isAnonymous && " [Allows Anonymous]"}
-                    </p>
-                    <div className="form-actions">
-                        <button className="btn" onClick={() => handleEditClick(selectedEvent)}>Edit</button>
-                        <button className="btn btn-danger" onClick={() => handleDeleteEvent(selectedEvent.id)}>Delete</button>
-                        <button className="btn" onClick={() => setSelectedEvent(null)}>Close</button>
-                    </div>
-                </div>
-            )}
-
-            {/* Events List */}
-            <div className="vflex">
-                <h3>Your Events ({events.length})</h3>
-                {events.length === 0 ? (
-                    <p>No events found. Create your first event!</p>
-                ) : (
-                    <div className="vflex gap-2">
-                        {events.map(event => (
-                            <div
-                                key={event.id}
-                                className={`list-item ${selectedEvent?.id === event.id ? "list-item--selected" : ""}`}
-                                onClick={() => handleViewEvent(event.id)}
-                            >
-                                <div className="list-item__title">{event.title}</div>
-                                <div className="list-item__meta">
-                                    {formatDateTime(event.startAt)} - {formatDateTime(event.endAt)}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                {message.state !== MESSAGE_STATE.IDLE && (
+                    <Alert variant={message.state === MESSAGE_STATE.SUCCESS ? "success" : "destructive"}>
+                        <AlertDescription>
+                            <Stack direction="row" align="center" gap="xs">
+                                {message.state === MESSAGE_STATE.SUCCESS ? <CheckCircle size={18} /> : <XCircle size={18} />}
+                                <span>{message.text}</span>
+                            </Stack>
+                        </AlertDescription>
+                    </Alert>
                 )}
-            </div>
-        </div>
+
+                <div>
+                    <Button onClick={handleCreateClick} priority="primary">
+                        Create New Event
+                    </Button>
+                </div>
+
+                {/* Create/Edit Form */}
+                {(isCreating || isEditing) && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{isEditing ? "Edit Event" : "Create Event"}</CardTitle>
+                            <CardDescription>Fields marked with * are required</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <form onSubmit={isEditing ? handleUpdateEvent : handleCreateEvent}>
+                                <Stack gap="md">
+                                    <Stack gap="xs">
+                                        <Label htmlFor="title">Title *</Label>
+                                        <Input
+                                            type="text"
+                                            id="title"
+                                            name="title"
+                                            value={formData.title}
+                                            onChange={handleInputChange}
+                                            required
+                                        />
+                                    </Stack>
+
+                                    <Stack gap="xs">
+                                        <Label htmlFor="description">Description</Label>
+                                        <Textarea
+                                            id="description"
+                                            name="description"
+                                            value={formData.description}
+                                            onChange={handleInputChange}
+                                            rows={3}
+                                        />
+                                    </Stack>
+
+                                    <Stack gap="xs">
+                                        <Label htmlFor="onlineLocation">Online Location (URL)</Label>
+                                        <Input
+                                            type="text"
+                                            id="onlineLocation"
+                                            name="onlineLocation"
+                                            value={formData.onlineLocation}
+                                            onChange={handleInputChange}
+                                        />
+                                    </Stack>
+
+                                    <Grid cols={2} gap="md">
+                                        <Stack gap="xs">
+                                            <Label htmlFor="startAt">Start Time *</Label>
+                                            <Input
+                                                type="datetime-local"
+                                                id="startAt"
+                                                name="startAt"
+                                                value={formData.startAt}
+                                                onChange={handleInputChange}
+                                                required
+                                            />
+                                        </Stack>
+                                        <Stack gap="xs">
+                                            <Label htmlFor="endAt">End Time *</Label>
+                                            <Input
+                                                type="datetime-local"
+                                                id="endAt"
+                                                name="endAt"
+                                                value={formData.endAt}
+                                                onChange={handleInputChange}
+                                                required
+                                            />
+                                        </Stack>
+                                    </Grid>
+
+                                    <Grid cols={2} gap="md">
+                                        <Stack gap="xs">
+                                            <Label htmlFor="tags">Tags</Label>
+                                            <Input
+                                                type="text"
+                                                id="tags"
+                                                name="tags"
+                                                value={formData.tags}
+                                                onChange={handleInputChange}
+                                                placeholder="e.g., tech, webinar"
+                                            />
+                                        </Stack>
+                                        <Stack gap="xs">
+                                            <Label htmlFor="categories">Categories</Label>
+                                            <Input
+                                                type="text"
+                                                id="categories"
+                                                name="categories"
+                                                value={formData.categories}
+                                                onChange={handleInputChange}
+                                                placeholder="e.g., education, business"
+                                            />
+                                        </Stack>
+                                    </Grid>
+
+                                    <Stack direction="row" gap="md" className="wrap">
+                                        <label className="form-checkbox-label">
+                                            <input
+                                                type="checkbox"
+                                                name="isPaid"
+                                                checked={formData.isPaid}
+                                                onChange={handleInputChange}
+                                            />
+                                            Paid Event
+                                        </label>
+                                        <label className="form-checkbox-label">
+                                            <input
+                                                type="checkbox"
+                                                name="isBroadcast"
+                                                checked={formData.isBroadcast}
+                                                onChange={handleInputChange}
+                                            />
+                                            Broadcast
+                                        </label>
+                                        <label className="form-checkbox-label">
+                                            <input
+                                                type="checkbox"
+                                                name="isInteractive"
+                                                checked={formData.isInteractive}
+                                                onChange={handleInputChange}
+                                            />
+                                            Interactive
+                                        </label>
+                                        <label className="form-checkbox-label">
+                                            <input
+                                                type="checkbox"
+                                                name="isAnonymous"
+                                                checked={formData.isAnonymous}
+                                                onChange={handleInputChange}
+                                            />
+                                            Allow Anonymous
+                                        </label>
+                                    </Stack>
+
+                                    {formData.isBroadcast && (
+                                        <Stack gap="xs">
+                                            <Label htmlFor="broadcastType">Broadcast Type</Label>
+                                            <select
+                                                id="broadcastType"
+                                                name="broadcastType"
+                                                value={formData.broadcastType}
+                                                onChange={handleInputChange}
+                                                className="form-input"
+                                            >
+                                                <option value="">Select type...</option>
+                                                <option value="youtube">YouTube</option>
+                                                <option value="twitch">Twitch</option>
+                                                <option value="prerecorded">Pre-recorded</option>
+                                            </select>
+                                        </Stack>
+                                    )}
+
+                                    <Stack direction="row" gap="sm">
+                                        <Button type="submit" priority="primary">
+                                            {isEditing ? "Update Event" : "Create Event"}
+                                        </Button>
+                                        <Button type="button" priority="secondary" onClick={() => { setIsCreating(false); setIsEditing(false); resetForm(); }}>
+                                            Cancel
+                                        </Button>
+                                    </Stack>
+                                </Stack>
+                            </form>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {/* Event Detail View */}
+                {selectedEvent && !isEditing && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{selectedEvent.title}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Stack gap="xs">
+                                <Text><strong>Description:</strong> {selectedEvent.description || "No description"}</Text>
+                                <Text><strong>Online Location:</strong> {selectedEvent.onlineLocation || "N/A"}</Text>
+                                <Text><strong>Start:</strong> {formatDateTime(selectedEvent.startAt)}</Text>
+                                <Text><strong>End:</strong> {formatDateTime(selectedEvent.endAt)}</Text>
+                                <Text><strong>Tags:</strong> {selectedEvent.tags || "None"}</Text>
+                                <Text><strong>Categories:</strong> {selectedEvent.categories || "None"}</Text>
+                                <Stack direction="row" gap="xs" className="wrap">
+                                    {selectedEvent.isPaid && <Badge variant="warning" size="sm">Paid</Badge>}
+                                    {selectedEvent.isBroadcast && <Badge variant="outline" size="sm">Broadcast: {selectedEvent.broadcastType || "?"}</Badge>}
+                                    {selectedEvent.isInteractive && <Badge variant="success" size="sm">Interactive</Badge>}
+                                    {selectedEvent.isAnonymous && <Badge variant="secondary" size="sm">Allows Anonymous</Badge>}
+                                </Stack>
+                            </Stack>
+                        </CardContent>
+                        <CardFooter>
+                            <Stack direction="row" gap="sm">
+                                <Button priority="secondary" onClick={() => handleEditClick(selectedEvent)}>Edit</Button>
+                                <Button priority="danger" onClick={() => handleDeleteEvent(selectedEvent.id)}>Delete</Button>
+                                <Button priority="ghost" onClick={() => setSelectedEvent(null)}>Close</Button>
+                            </Stack>
+                        </CardFooter>
+                    </Card>
+                )}
+
+                {/* Events List */}
+                <Stack gap="sm">
+                    <Heading level={3}>Your Events ({events.length})</Heading>
+                    {events.length === 0 ? (
+                        <EmptyState size="sm" title="No events found. Create your first event!" />
+                    ) : (
+                        <Stack gap="sm">
+                            {events.map(event => (
+                                <Card
+                                    key={event.id}
+                                    padding="sm"
+                                    variant={selectedEvent?.id === event.id ? "outlined" : "default"}
+                                    className="clickable"
+                                    onClick={() => handleViewEvent(event.id)}
+                                >
+                                    <CardHeader>
+                                        <CardTitle>{event.title}</CardTitle>
+                                        <CardDescription>
+                                            {formatDateTime(event.startAt)} - {formatDateTime(event.endAt)}
+                                        </CardDescription>
+                                    </CardHeader>
+                                </Card>
+                            ))}
+                        </Stack>
+                    )}
+                </Stack>
+            </Stack>
+        </Container>
     );
 }
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Home, User, UserCircle, Users, Calendar, Search, Bell, Settings, LogOut, ChevronDown } from "lucide-react";
+import { Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Stack } from "@wtasnorg/ui";
 import { useSession } from "../hooks/useSession";
 import { Link } from "../components/Link.jsx";
 import { UserSettings } from "./UserSettings";
@@ -11,7 +12,6 @@ function Menu() {
     const { hasSession, displayName } = useSession();
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
 
     useEffect(() => {
@@ -42,162 +42,126 @@ function Menu() {
         };
     }, [hasSession]);
 
-    // Close dropdown when clicking outside
-    useEffect(() => {
-        function handleClickOutside(event) {
-            if (isDropdownOpen && !event.target.closest(".user-menu-dropdown")) {
-                setIsDropdownOpen(false);
-            }
-        }
-
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [isDropdownOpen]);
-
     return (
         <>
-            <nav className="flex flex-1 sb">
+            <nav className="flex flex-1 sb vac">
                 {/* Left section - Main navigation */}
-                <ul className="flex">
-                    <li>
-                        <Link to={"/"}>
-                            <span className="flex hac vac gap-1">
-                                <Home size={16} />
-                                <span>Home</span>
-                            </span>
-                        </Link>
-                    </li>
-                    {
-                        hasSession && <>
-                            <li>
-                                <Link to={"/groups"}>
-                                    <span className="flex hac vac gap-1">
-                                        <Users size={16} />
-                                        <span>Groups</span>
-                                    </span>
-                                </Link>
-                            </li>
-                            <li>
-                                <Link to={"/events"}>
-                                    <span className="flex hac vac gap-1">
-                                        <Calendar size={16} />
-                                        <span>Events</span>
-                                    </span>
-                                </Link>
-                            </li>
+                <Stack direction="row" align="center" gap="sm">
+                    <Link to={"/"}>
+                        <Stack direction="row" align="center" gap="xs">
+                            <Home size={16} />
+                            <span>Home</span>
+                        </Stack>
+                    </Link>
+                    {hasSession && (
+                        <>
+                            <Link to={"/groups"}>
+                                <Stack direction="row" align="center" gap="xs">
+                                    <Users size={16} />
+                                    <span>Groups</span>
+                                </Stack>
+                            </Link>
+                            <Link to={"/events"}>
+                                <Stack direction="row" align="center" gap="xs">
+                                    <Calendar size={16} />
+                                    <span>Events</span>
+                                </Stack>
+                            </Link>
                         </>
-                    }
-                </ul>
+                    )}
+                </Stack>
 
                 {/* Center section - Search */}
                 {hasSession && (
-                    <ul className="flex">
-                        <li>
-                            <Link to={"/search"}>
-                                <span className="flex hac vac gap-1">
-                                    <Search size={16} />
-                                    <span>Search</span>
-                                </span>
-                            </Link>
-                        </li>
-                    </ul>
+                    <Stack direction="row" align="center">
+                        <Link to={"/search"}>
+                            <Stack direction="row" align="center" gap="xs">
+                                <Search size={16} />
+                                <span>Search</span>
+                            </Stack>
+                        </Link>
+                    </Stack>
                 )}
 
                 {/* Right section - User actions */}
-                <ul className="flex">
-                    {!hasSession && <>
-                        <li>
+                <Stack direction="row" align="center" gap="sm">
+                    {!hasSession && (
+                        <>
                             <Link to={"/login"}>
-                                <span className="flex hac vac gap-1">
+                                <Stack direction="row" align="center" gap="xs">
                                     <LogOut size={16} />
                                     <span>Login</span>
-                                </span>
+                                </Stack>
                             </Link>
-                        </li>
-                        <li>
                             <Link to={"/signup"}>
-                                <span className="flex hac vac gap-1">
+                                <Stack direction="row" align="center" gap="xs">
                                     <UserCircle size={16} />
                                     <span>Signup</span>
-                                </span>
+                                </Stack>
                             </Link>
-                        </li>
-                    </>
-                    }
-                    {
-                        hasSession && (
-                            <li className="user-menu-dropdown">
-                                <div
-                                    className="flex hac vac clickable gap-1"
-                                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                    aria-label="User menu"
-                                >
-                                    <UserCircle size={16} />
-                                    <span>{displayName()}</span>
-                                    {unreadCount > 0 && (
-                                        <span className="notification-badge">{unreadCount}</span>
-                                    )}
-                                    <ChevronDown size={14} />
-                                </div>
-
-                                {isDropdownOpen && (
-                                    <div className="user-dropdown-menu">
-                                        <Link to={"/profile"}>
-                                            <div className="user-dropdown-item" onClick={() => setIsDropdownOpen(false)}>
-                                                <UserCircle size={16} />
-                                                <span>Profile</span>
-                                            </div>
-                                        </Link>
-                                        <Link to={"/account"}>
-                                            <div className="user-dropdown-item" onClick={() => setIsDropdownOpen(false)}>
-                                                <User size={16} />
-                                                <span>Account</span>
-                                            </div>
-                                        </Link>
-                                        <div className="user-dropdown-divider"></div>
-                                        <div
-                                            className="user-dropdown-item"
-                                            onClick={() => {
-                                                setIsNotificationsOpen(true);
-                                                setIsDropdownOpen(false);
-                                            }}
-                                        >
-                                            <Bell size={16} />
-                                            <span>Notifications</span>
-                                            {unreadCount > 0 && (
-                                                <span className="notification-badge">{unreadCount}</span>
-                                            )}
-                                        </div>
-                                        <div
-                                            className="user-dropdown-item"
-                                            onClick={() => {
-                                                setIsSettingsOpen(true);
-                                                setIsDropdownOpen(false);
-                                            }}
-                                        >
-                                            <Settings size={16} />
-                                            <span>Settings</span>
-                                        </div>
-                                        <div className="user-dropdown-divider"></div>
-                                        <div
-                                            className="user-dropdown-item"
-                                            onClick={() => setIsDropdownOpen(false)}
-                                        >
-                                            <Logout />
-                                        </div>
-                                    </div>
-                                )}
-                            </li>
-                        )
-                    }
-                </ul>
+                        </>
+                    )}
+                    {hasSession && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button priority="ghost" size="sm" ariaLabel="User menu">
+                                    <Stack direction="row" align="center" gap="xs">
+                                        <UserCircle size={16} />
+                                        <span>{displayName()}</span>
+                                        {unreadCount > 0 && (
+                                            <Badge variant="destructive" size="sm">{unreadCount}</Badge>
+                                        )}
+                                        <ChevronDown size={14} />
+                                    </Stack>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem asChild>
+                                    <Link to={"/profile"}>
+                                        <Stack direction="row" align="center" gap="xs">
+                                            <UserCircle size={16} />
+                                            <span>Profile</span>
+                                        </Stack>
+                                    </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                    <Link to={"/account"}>
+                                        <Stack direction="row" align="center" gap="xs">
+                                            <User size={16} />
+                                            <span>Account</span>
+                                        </Stack>
+                                    </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onSelect={() => setIsNotificationsOpen(true)}>
+                                    <Stack direction="row" align="center" gap="xs">
+                                        <Bell size={16} />
+                                        <span>Notifications</span>
+                                        {unreadCount > 0 && (
+                                            <Badge variant="destructive" size="sm">{unreadCount}</Badge>
+                                        )}
+                                    </Stack>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => setIsSettingsOpen(true)}>
+                                    <Stack direction="row" align="center" gap="xs">
+                                        <Settings size={16} />
+                                        <span>Settings</span>
+                                    </Stack>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem>
+                                    <Logout />
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                </Stack>
             </nav>
             <UserSettings isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
             <Notifications
                 isOpen={isNotificationsOpen}
                 onClose={() => {
                     setIsNotificationsOpen(false);
-                    // Refresh unread count when closing
                     if (hasSession) {
                         fetchUnreadNotificationCount().then(result => {
                             if (result.ok) setUnreadCount(result.count || 0);

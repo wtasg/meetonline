@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Stack, Text } from "@wtasnorg/ui";
 
 /**
  * EventListItem - Display a single event in a list
@@ -20,52 +21,53 @@ function EventListItem({ event, isAuthenticated, isMinimal }) {
     };
 
     if (isMinimal || !isAuthenticated) {
-        // Show minimal info (title + created date)
         return (
-            <div className="card p-2">
-                <div className="list-item__title">{event.title}</div>
-                <div className="list-item__meta">
-                    Created: {formatDate(event.createdAt)}
-                </div>
-            </div>
+            <Card padding="sm">
+                <CardHeader>
+                    <CardTitle>{event.title}</CardTitle>
+                    <CardDescription>Created: {formatDate(event.createdAt)}</CardDescription>
+                </CardHeader>
+            </Card>
         );
     }
 
-    // Authenticated user can see full details
     return (
-        <div className="card">
-            <div
+        <Card padding="sm">
+            <CardHeader
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="clickable flex gap-2"
+                className="clickable"
             >
-                <div>{isExpanded ? "[-]" : "[+]"}</div> <div className="list-item__title">{event.title}</div>
-            </div>
-            <div className="text-muted text-sm">
-                Created: {formatDate(event.createdAt)}
-            </div>
+                <Stack direction="row" align="center" gap="sm">
+                    <Badge variant="outline" size="sm">{isExpanded ? "-" : "+"}</Badge>
+                    <CardTitle>{event.title}</CardTitle>
+                </Stack>
+                <CardDescription>Created: {formatDate(event.createdAt)}</CardDescription>
+            </CardHeader>
             {isExpanded && (
-                <div className="vflex gap-1 mt-2 px-3">
-                    {event.description && (
-                        <div><strong>Description:</strong> {event.description}</div>
-                    )}
-                    {event.startAt && (
-                        <div><strong>Start:</strong> {formatDate(event.startAt)}</div>
-                    )}
-                    {event.endAt && (
-                        <div><strong>End:</strong> {formatDate(event.endAt)}</div>
-                    )}
-                    {event.onlineLocation && (
-                        <div><strong>Location:</strong> {event.onlineLocation}</div>
-                    )}
-                    {event.tags && (
-                        <div><strong>Tags:</strong> {event.tags}</div>
-                    )}
-                    {event.categories && (
-                        <div><strong>Categories:</strong> {event.categories}</div>
-                    )}
-                </div>
+                <CardContent>
+                    <Stack gap="xs">
+                        {event.description && (
+                            <Text><strong>Description:</strong> {event.description}</Text>
+                        )}
+                        {event.startAt && (
+                            <Text><strong>Start:</strong> {formatDate(event.startAt)}</Text>
+                        )}
+                        {event.endAt && (
+                            <Text><strong>End:</strong> {formatDate(event.endAt)}</Text>
+                        )}
+                        {event.onlineLocation && (
+                            <Text><strong>Location:</strong> {event.onlineLocation}</Text>
+                        )}
+                        {event.tags && (
+                            <Text><strong>Tags:</strong> {event.tags}</Text>
+                        )}
+                        {event.categories && (
+                            <Text><strong>Categories:</strong> {event.categories}</Text>
+                        )}
+                    </Stack>
+                </CardContent>
             )}
-        </div>
+        </Card>
     );
 }
 

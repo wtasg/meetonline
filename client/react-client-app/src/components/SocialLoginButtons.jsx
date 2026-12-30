@@ -1,4 +1,4 @@
-
+import { Button, Divider, Grid, Stack, Text } from "@wtasnorg/ui";
 import { triggerOAuthLoginAction } from "../actions/oauthActions";
 
 function SocialLoginButtons({ mode = "login" }) {
@@ -15,26 +15,27 @@ function SocialLoginButtons({ mode = "login" }) {
     };
 
     return (
-        <div className="vflex gap-2 w-full">
-            <div className="flex hac vac gap-2 my-2">
-                <hr className="flex-1" />
-                <span className="text-muted text-sm">Or {mode === "login" ? "login" : "connect"} with</span>
-                <hr className="flex-1" />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
+        <Stack gap="sm" className="w-full">
+            <Stack direction="row" align="center" gap="sm" className="my-2">
+                <Divider className="flex-1" />
+                <Text size="sm" variant="muted">Or {mode === "login" ? "login" : "connect"} with</Text>
+                <Divider className="flex-1" />
+            </Stack>
+            <Grid cols={2} gap="sm">
                 {providers.map(p => (
-                    <button
+                    <Button
                         key={p.id}
                         type="button"
-                        className="btn btn-secondary flex hac vac gap-2 py-2"
-                        style={{ borderColor: p.color, color: "var(--text-primary)" }}
+                        priority="secondary"
+                        fullWidth
+                        style={{ borderColor: p.color }}
                         onClick={() => handleSocialAction(p.id)}
                     >
-                        <span className="text-sm font-medium">{p.name}</span>
-                    </button>
+                        {p.name}
+                    </Button>
                 ))}
-            </div>
-        </div>
+            </Grid>
+        </Stack>
     );
 }
 

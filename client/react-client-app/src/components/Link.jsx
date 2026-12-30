@@ -1,3 +1,4 @@
+import { Button } from "@wtasnorg/ui";
 import { navigateTo } from "../hooks/useNavigate.js";
 
 function Link({ to, children, klass }) {
@@ -9,12 +10,14 @@ function Link({ to, children, klass }) {
     };
 
     return (
-        <a
+        <Button
+            priority="link"
             href={to}
             onClick={handleClick}
-            className={`${klass ? klass : ""} clickable nav-link`}>
+            className={`${klass ? klass : ""} clickable nav-link`}
+        >
             {children}
-        </a>
+        </Button>
     );
 }
 

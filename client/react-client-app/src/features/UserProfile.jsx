@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, Container, Label, Stack, Text } from "@wtasnorg/ui";
 import { fetchUserProfile, updateAddress, updateDisplayName, updateEmail, updatePhoneNumber, updateProfileName, updateWebsiteUrl } from "../actions/userProfileActions.js";
 import { EditableValue } from "../components/EditableValue.jsx";
 import { ServiceError } from "../components/Error.jsx";
@@ -48,7 +49,7 @@ function UserProfile() {
         })();
 
         return () => { isMounted = false; };
-    }, [resetUserSession, resetLocation]);
+    }, []);
 
     function updateProfileDetail(key, value) {
         if (key === "profileName") {
@@ -69,72 +70,78 @@ function UserProfile() {
     }
 
     return (
-        <div className="container p-3">
-            <div className="vflex max-w-lg">
-                <h2>User Profile</h2>
-                <p className="text-muted">Change and hit enter to save.</p>
-                <ServiceError {...serviceError} />
+        <Container className="p-3">
+            <Card className="max-w-lg">
+                <CardHeader>
+                    <CardTitle>User Profile</CardTitle>
+                    <CardDescription>Change and hit enter to save.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Stack gap="md">
+                        <ServiceError {...serviceError} />
 
-                <div className="form-group">
-                    <label className="form-label">Profile Name</label>
-                    <EditableValue
-                        initialValue={profile.profileName}
-                        onChangeFn={(value) => updateProfileDetail("profileName", value)}
-                    />
-                </div>
+                        <Stack gap="xs">
+                            <Label>Profile Name</Label>
+                            <EditableValue
+                                initialValue={profile.profileName}
+                                onChangeFn={(value) => updateProfileDetail("profileName", value)}
+                            />
+                        </Stack>
 
-                <div className="form-group">
-                    <label className="form-label">Display Name</label>
-                    <EditableValue
-                        initialValue={profile.displayName}
-                        onChangeFn={(value) => updateProfileDetail("displayName", value)}
-                    />
-                </div>
+                        <Stack gap="xs">
+                            <Label>Display Name</Label>
+                            <EditableValue
+                                initialValue={profile.displayName}
+                                onChangeFn={(value) => updateProfileDetail("displayName", value)}
+                            />
+                        </Stack>
 
-                <div className="form-group">
-                    <label className="form-label">Phone Number</label>
-                    <EditableValue
-                        initialValue={profile.phoneNumber}
-                        onChangeFn={(value) => updateProfileDetail("phoneNumber", value)}
-                    />
-                </div>
+                        <Stack gap="xs">
+                            <Label>Phone Number</Label>
+                            <EditableValue
+                                initialValue={profile.phoneNumber}
+                                onChangeFn={(value) => updateProfileDetail("phoneNumber", value)}
+                            />
+                        </Stack>
 
-                <div className="form-group">
-                    <label className="form-label">Email</label>
-                    <EditableValue
-                        valueType={"email"}
-                        initialValue={profile.email}
-                        onChangeFn={(value) => updateProfileDetail("email", value)}
-                    />
-                </div>
+                        <Stack gap="xs">
+                            <Label>Email</Label>
+                            <EditableValue
+                                valueType={"email"}
+                                initialValue={profile.email}
+                                onChangeFn={(value) => updateProfileDetail("email", value)}
+                            />
+                        </Stack>
 
-                <div className="form-group">
-                    <label className="form-label">Address</label>
-                    <EditableValue
-                        initialValue={profile.address}
-                        onChangeFn={(value) => updateProfileDetail("address", value)}
-                    />
-                </div>
+                        <Stack gap="xs">
+                            <Label>Address</Label>
+                            <EditableValue
+                                initialValue={profile.address}
+                                onChangeFn={(value) => updateProfileDetail("address", value)}
+                            />
+                        </Stack>
 
-                <div className="form-group">
-                    <label className="form-label">Website URL</label>
-                    <EditableValue
-                        initialValue={profile.websiteUrl}
-                        onChangeFn={(value) => updateProfileDetail("websiteUrl", value)}
-                    />
-                </div>
+                        <Stack gap="xs">
+                            <Label>Website URL</Label>
+                            <EditableValue
+                                initialValue={profile.websiteUrl}
+                                onChangeFn={(value) => updateProfileDetail("websiteUrl", value)}
+                            />
+                        </Stack>
 
-                <div className="form-group">
-                    <label className="form-label">Created At</label>
-                    <div className="text-muted">{profile.createdAt}</div>
-                </div>
+                        <Stack gap="xs">
+                            <Label>Created At</Label>
+                            <Text variant="muted">{profile.createdAt}</Text>
+                        </Stack>
 
-                <div className="form-group">
-                    <label className="form-label">Modified At</label>
-                    <div className="text-muted">{profile.modifiedAt}</div>
-                </div>
-            </div>
-        </div>
+                        <Stack gap="xs">
+                            <Label>Modified At</Label>
+                            <Text variant="muted">{profile.modifiedAt}</Text>
+                        </Stack>
+                    </Stack>
+                </CardContent>
+            </Card>
+        </Container>
     );
 }
 

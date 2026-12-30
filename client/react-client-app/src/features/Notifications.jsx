@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Badge, Button, Card, CardContent, CardFooter, Dialog, DialogContent, DialogHeader, DialogTitle, EmptyState, Spinner, Stack, Text } from "@wtasnorg/ui";
 import {
     fetchNotifications,
     markNotificationAsRead,
@@ -160,93 +161,100 @@ function Notifications({ isOpen, onClose }) {
         }
     }
 
-    if (!isOpen) return null;
-
     return (
-        <div className="overlay" onClick={onClose}>
-            <div className="overlay-content" onClick={(e) => e.stopPropagation()}>
-                <div className="overlay-header">
-                    <h2>Notifications</h2>
-                    <button onClick={onClose} className="close-button" aria-label="Close">×</button>
-                </div>
+        <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+            <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>Notifications</DialogTitle>
+                </DialogHeader>
 
-                {serviceError.hasError && <ServiceError message={serviceError.message} />}
+                <Stack gap="md">
+                    {serviceError.hasError && <ServiceError hasError={true} message={serviceError.message} />}
 
-                <div className="notification-filters">
-                    <button
-                        className={filter === "unread" ? "active" : ""}
-                        onClick={() => setFilter("unread")}
-                    >
-                        Unread
-                    </button>
-                    <button
-                        className={filter === "read" ? "active" : ""}
-                        onClick={() => setFilter("read")}
-                    >
-                        Read
-                    </button>
-                    <button
-                        className={filter === "all" ? "active" : ""}
-                        onClick={() => setFilter("all")}
-                    >
-                        All
-                    </button>
-                </div>
+                    <Stack direction="row" gap="xs">
+                        <Button
+                            priority={filter === "unread" ? "primary" : "secondary"}
+                            size="sm"
+                            onClick={() => setFilter("unread")}
+                        >
+                            Unread
+                        </Button>
+                        <Button
+                            priority={filter === "read" ? "primary" : "secondary"}
+                            size="sm"
+                            onClick={() => setFilter("read")}
+                        >
+                            Read
+                        </Button>
+                        <Button
+                            priority={filter === "all" ? "primary" : "secondary"}
+                            size="sm"
+                            onClick={() => setFilter("all")}
+                        >
+                            All
+                        </Button>
+                    </Stack>
 
-                {filter === "unread" && notifications.some(n => !n.isRead) && (
-                    <div className="notification-actions">
-                        <button onClick={handleMarkAllAsRead}>Mark All as Read</button>
-                    </div>
-                )}
-
-                <div className="notification-list">
-                    {isLoading ? (
-                        <p>Loading notifications...</p>
-                    ) : notifications.length === 0 ? (
-                        <p>No notifications to display.</p>
-                    ) : (
-                        notifications.map((notification) => (
-                            <div
-                                key={notification.id}
-                                className={`notification-item ${notification.isRead ? "read" : "unread"}`}
-                            >
-                                <div className="notification-content">
-                                    <span className="notification-type">{notification.type.replace(/_/g, " ")}</span>
-                                    <p className="notification-message">{notification.message}</p>
-                                    <span className="notification-time">
-                                        {new Date(notification.createdAt).toLocaleString()}
-                                    </span>
-                                </div>
-                                <div className="notification-actions">
-                                    {!notification.isRead && (
-                                        <button
-                                            onClick={() => handleMarkAsRead(notification.id)}
-                                            className="btn-small"
-                                        >
-                                            Mark as read
-                                        </button>
-                                    )}
-                                    <button
-                                        onClick={() => handleDelete(notification.id)}
-                                        className="btn-small btn-danger"
-                                    >
-                                        Delete
-                                    </button>
-                                </div>
-                            </div>
-                        ))
+                    {filter === "unread" && notifications.some(n => !n.isRead) && (
+                        <div>
+                            <Button priority="secondary" size="sm" onClick={handleMarkAllAsRead}>
+                                Mark All as Read
+                            </Button>
+                        </div>
                     )}
-                </div>
 
-                {hasMore && !isLoading && (
-                    <div className="notification-load-more">
-                        <button onClick={loadMore} disabled={loadingMore}>
+                    <Stack gap="sm">
+                        {isLoading ? (
+                            <Spinner label="Loading notifications..." />
+                        ) : notifications.length === 0 ? (
+                            <EmptyState size="sm" title="No notifications to display." />
+                        ) : (
+                            notifications.map((notification) => (
+                                <Card key={notification.id} padding="sm">
+                                    <CardContent>
+                                        <Stack gap="xs">
+                                            <Badge variant={notification.isRead ? "secondary" : "default"} size="sm">
+                                                {notification.type.replace(/_/g, " ")}
+                                            </Badge>
+                                            <Text>{notification.message}</Text>
+                                            <Text size="sm" variant="muted">
+                                                {new Date(notification.createdAt).toLocaleString()}
+                                            </Text>
+                                        </Stack>
+                                    </CardContent>
+                                    <CardFooter>
+                                        <Stack direction="row" gap="xs">
+                                            {!notification.isRead && (
+                                                <Button
+                                                    priority="secondary"
+                                                    size="sm"
+                                                    onClick={() => handleMarkAsRead(notification.id)}
+                                                >
+                                                    Mark as read
+                                                </Button>
+                                            )}
+                                            <Button
+                                                priority="danger"
+                                                size="sm"
+                                                onClick={() => handleDelete(notification.id)}
+                                            >
+                                                Delete
+                                            </Button>
+                                        </Stack>
+                                    </CardFooter>
+                                </Card>
+                            ))
+                        )}
+                    </Stack>
+
+                    {hasMore && !isLoading && (
+                        <Button priority="secondary" loading={loadingMore} onClick={loadMore}>
                             {loadingMore ? "Loading..." : "Load More"}
-                        </button>
-                    </div>
-                )}
-            </div>
-        </div>
+                        </Button>
+                    )}
+                </Stack>
+            </DialogContent>
+        </Dialog>
     );
 }
 

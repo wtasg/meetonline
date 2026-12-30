@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert, AlertDescription, Button, Card, CardContent, CardHeader, CardTitle, Container, Heading, Input, Label, Stack, Text } from "@wtasnorg/ui";
 import { applyTheme, applyScheme, applyFilter } from "../utils/theme.js";
 
 const THEMES = [
@@ -41,229 +42,142 @@ function ThemePlayground() {
     }
 
     return (
-        <div className="theme-playground" style={{ padding: "2rem", maxWidth: "1200px", margin: "0 auto" }}>
-            <h1>Theme System Playground</h1>
-            <p>Test different theme combinations and see how they affect the UI.</p>
+        <Container className="theme-playground p-4">
+            <Stack gap="lg">
+                <Stack gap="xs">
+                    <Heading level={1}>Theme System Playground</Heading>
+                    <Text variant="muted">Test different theme combinations and see how they affect the UI.</Text>
+                </Stack>
 
-            <div className="vflex" style={{ gap: "2rem", marginTop: "2rem" }}>
                 {/* Theme Controls */}
-                <div className="box">
-                    <h2>Theme Controls</h2>
-                    <div className="vflex" style={{ gap: "1rem" }}>
-                        <div className="flex sb vac">
-                            <label><strong>Color Palette:</strong></label>
-                            <div className="flex" style={{ gap: "0.5rem" }}>
-                                {THEMES.map(({ value, label }) => (
-                                    <button
-                                        key={value}
-                                        onClick={() => handleThemeChange(value)}
-                                        style={{
-                                            padding: "0.5rem 1rem",
-                                            fontWeight: theme === value ? "bold" : "normal",
-                                            border: theme === value ? "2px solid currentColor" : "1px solid currentColor"
-                                        }}
-                                    >
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Theme Controls</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Stack gap="md">
+                            <Stack direction="row" justify="between" align="center">
+                                <Label>Color Palette</Label>
+                                <Stack direction="row" gap="xs">
+                                    {THEMES.map(({ value, label }) => (
+                                        <Button
+                                            key={value}
+                                            priority={theme === value ? "primary" : "secondary"}
+                                            size="sm"
+                                            onClick={() => handleThemeChange(value)}
+                                        >
+                                            {label}
+                                        </Button>
+                                    ))}
+                                </Stack>
+                            </Stack>
 
-                        <div className="flex sb vac">
-                            <label><strong>Scheme:</strong></label>
-                            <div className="flex" style={{ gap: "0.5rem" }}>
-                                {SCHEMES.map(({ value, label }) => (
-                                    <button
-                                        key={value}
-                                        onClick={() => handleSchemeChange(value)}
-                                        style={{
-                                            padding: "0.5rem 1rem",
-                                            fontWeight: scheme === value ? "bold" : "normal",
-                                            border: scheme === value ? "2px solid currentColor" : "1px solid currentColor"
-                                        }}
-                                    >
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
+                            <Stack direction="row" justify="between" align="center">
+                                <Label>Scheme</Label>
+                                <Stack direction="row" gap="xs">
+                                    {SCHEMES.map(({ value, label }) => (
+                                        <Button
+                                            key={value}
+                                            priority={scheme === value ? "primary" : "secondary"}
+                                            size="sm"
+                                            onClick={() => handleSchemeChange(value)}
+                                        >
+                                            {label}
+                                        </Button>
+                                    ))}
+                                </Stack>
+                            </Stack>
 
-                        <div className="flex sb vac">
-                            <label><strong>Color Filter:</strong></label>
-                            <div className="flex" style={{ gap: "0.5rem" }}>
-                                {FILTERS.map(({ value, label }) => (
-                                    <button
-                                        key={value}
-                                        onClick={() => handleFilterChange(value)}
-                                        style={{
-                                            padding: "0.5rem 1rem",
-                                            fontWeight: filter === value ? "bold" : "normal",
-                                            border: filter === value ? "2px solid currentColor" : "1px solid currentColor"
-                                        }}
-                                    >
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                            <Stack direction="row" justify="between" align="center">
+                                <Label>Color Filter</Label>
+                                <Stack direction="row" gap="xs">
+                                    {FILTERS.map(({ value, label }) => (
+                                        <Button
+                                            key={value}
+                                            priority={filter === value ? "primary" : "secondary"}
+                                            size="sm"
+                                            onClick={() => handleFilterChange(value)}
+                                        >
+                                            {label}
+                                        </Button>
+                                    ))}
+                                </Stack>
+                            </Stack>
+                        </Stack>
+                    </CardContent>
+                </Card>
 
                 {/* UI Samples */}
-                <div className="box">
-                    <h2>Sample UI Elements</h2>
-                    <div className="vflex" style={{ gap: "1.5rem" }}>
-                        {/* Text Samples */}
-                        <div>
-                            <h3>Typography</h3>
-                            <h1>Heading 1</h1>
-                            <h2>Heading 2</h2>
-                            <h3>Heading 3</h3>
-                            <h4>Heading 4</h4>
-                            <p>This is a paragraph with normal text.</p>
-                            <p style={{ color: "var(--text-secondary)" }}>This is secondary text.</p>
-                            <p style={{ color: "var(--text-tertiary)" }}>This is tertiary text.</p>
-                            <a href="#" style={{ color: "var(--text-link)" }}>This is a link</a>
-                        </div>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Sample UI Elements</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Stack gap="lg">
+                            <Stack gap="xs">
+                                <Heading level={3}>Typography</Heading>
+                                <Heading level={1}>Heading 1</Heading>
+                                <Heading level={2}>Heading 2</Heading>
+                                <Heading level={3}>Heading 3</Heading>
+                                <Heading level={4}>Heading 4</Heading>
+                                <Text>This is a paragraph with normal text.</Text>
+                                <Text variant="muted">This is secondary text.</Text>
+                            </Stack>
 
-                        {/* Buttons */}
-                        <div>
-                            <h3>Buttons</h3>
-                            <div className="flex" style={{ gap: "1rem" }}>
-                                <button style={{
-                                    backgroundColor: "var(--button-primary-background)",
-                                    color: "var(--button-primary-text)",
-                                    border: "1px solid var(--button-primary-border)"
-                                }}>Primary Button</button>
-                                <button style={{
-                                    backgroundColor: "var(--button-secondary-background)",
-                                    color: "var(--button-secondary-text)",
-                                    border: "1px solid var(--button-secondary-border)"
-                                }}>Secondary Button</button>
-                                <button disabled>Disabled Button</button>
-                            </div>
-                        </div>
+                            <Stack gap="xs">
+                                <Heading level={3}>Buttons</Heading>
+                                <Stack direction="row" gap="sm">
+                                    <Button priority="primary">Primary Button</Button>
+                                    <Button priority="secondary">Secondary Button</Button>
+                                    <Button disabled>Disabled Button</Button>
+                                </Stack>
+                            </Stack>
 
-                        {/* Inputs */}
-                        <div>
-                            <h3>Form Elements</h3>
-                            <div className="vflex" style={{ gap: "0.5rem" }}>
-                                <input
-                                    type="text"
-                                    placeholder="Text input"
-                                    style={{
-                                        backgroundColor: "var(--input-background)",
-                                        color: "var(--input-text)",
-                                        border: "1px solid var(--input-border)"
-                                    }}
-                                />
-                                <select style={{
-                                    backgroundColor: "var(--input-background)",
-                                    color: "var(--input-text)",
-                                    border: "1px solid var(--input-border)",
-                                    padding: "0.5rem"
-                                }}>
-                                    <option>Option 1</option>
-                                    <option>Option 2</option>
-                                    <option>Option 3</option>
-                                </select>
-                                <label>
-                                    <input type="checkbox" /> Checkbox
-                                </label>
-                            </div>
-                        </div>
+                            <Stack gap="xs">
+                                <Heading level={3}>Form Elements</Heading>
+                                <Input type="text" placeholder="Text input" />
+                            </Stack>
 
-                        {/* State Messages */}
-                        <div>
-                            <h3>State Messages</h3>
-                            <div className="vflex" style={{ gap: "0.5rem" }}>
-                                <div style={{
-                                    padding: "1rem",
-                                    backgroundColor: "var(--state-success-background)",
-                                    border: "1px solid var(--state-success-border)",
-                                    color: "var(--state-success-text)"
-                                }}>
-                                    Success: Operation completed successfully!
-                                </div>
-                                <div style={{
-                                    padding: "1rem",
-                                    backgroundColor: "var(--state-warning-background)",
-                                    border: "1px solid var(--state-warning-border)",
-                                    color: "var(--state-warning-text)"
-                                }}>
-                                    Warning: Please review this information.
-                                </div>
-                                <div style={{
-                                    padding: "1rem",
-                                    backgroundColor: "var(--state-danger-background)",
-                                    border: "1px solid var(--state-danger-border)",
-                                    color: "var(--state-danger-text)"
-                                }}>
-                                    Error: Something went wrong!
-                                </div>
-                                <div style={{
-                                    padding: "1rem",
-                                    backgroundColor: "var(--state-info-background)",
-                                    border: "1px solid var(--state-info-border)",
-                                    color: "var(--state-info-text)"
-                                }}>
-                                    Info: Here's some helpful information.
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Cards */}
-                        <div>
-                            <h3>Cards</h3>
-                            <div className="flex" style={{ gap: "1rem" }}>
-                                <div style={{
-                                    padding: "1rem",
-                                    backgroundColor: "var(--card-background)",
-                                    border: "1px solid var(--card-border)",
-                                    borderRadius: "0.5rem",
-                                    flex: 1
-                                }}>
-                                    <h4>Card Title</h4>
-                                    <p>This is a card with some content inside it.</p>
-                                </div>
-                                <div style={{
-                                    padding: "1rem",
-                                    backgroundColor: "var(--surface-raised)",
-                                    border: "1px solid var(--border-primary)",
-                                    borderRadius: "0.5rem",
-                                    flex: 1
-                                }}>
-                                    <h4>Raised Surface</h4>
-                                    <p>This surface appears elevated.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                            <Stack gap="xs">
+                                <Heading level={3}>State Messages</Heading>
+                                <Alert variant="success">
+                                    <AlertDescription>Success: Operation completed successfully!</AlertDescription>
+                                </Alert>
+                                <Alert variant="warning">
+                                    <AlertDescription>Warning: Please review this information.</AlertDescription>
+                                </Alert>
+                                <Alert variant="destructive">
+                                    <AlertDescription>Error: Something went wrong!</AlertDescription>
+                                </Alert>
+                                <Alert variant="info">
+                                    <AlertDescription>Info: Here&apos;s some helpful information.</AlertDescription>
+                                </Alert>
+                            </Stack>
+                        </Stack>
+                    </CardContent>
+                </Card>
 
                 {/* Current Settings Display */}
-                <div className="box">
-                    <h2>Current Settings</h2>
-                    <div className="vflex" style={{ gap: "0.5rem" }}>
-                        <p><strong>Theme:</strong> {theme}</p>
-                        <p><strong>Scheme:</strong> {scheme}</p>
-                        <p><strong>Filter:</strong> {filter}</p>
-                        <p><strong>HTML Root Attributes:</strong></p>
-                        <pre style={{
-                            padding: "1rem",
-                            backgroundColor: "var(--background-secondary)",
-                            border: "1px solid var(--border-primary)",
-                            borderRadius: "0.25rem",
-                            overflow: "auto"
-                        }}>
-                            {`data-theme="${document.documentElement.getAttribute("data-theme") || "none"}"\n`}
-                            {`data-filter="${document.documentElement.getAttribute("data-filter") || "none"}"\n`}
-                            {`class="${document.documentElement.className || "none"}"`}
-                        </pre>
-                    </div>
-                </div>
-            </div>
-        </div>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Current Settings</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Stack gap="xs">
+                            <Text><strong>Theme:</strong> {theme}</Text>
+                            <Text><strong>Scheme:</strong> {scheme}</Text>
+                            <Text><strong>Filter:</strong> {filter}</Text>
+                            <Text><strong>HTML Root Attributes:</strong></Text>
+                            <pre className="p-3 border rounded overflow-auto">
+                                {`data-theme="${document.documentElement.getAttribute("data-theme") || "none"}"\n`}
+                                {`data-filter="${document.documentElement.getAttribute("data-filter") || "none"}"\n`}
+                                {`class="${document.documentElement.className || "none"}"`}
+                            </pre>
+                        </Stack>
+                    </CardContent>
+                </Card>
+            </Stack>
+        </Container>
     );
 }
 

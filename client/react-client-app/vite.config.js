@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import { readFileSync as readFile } from "node:fs";
 
 import { dirname, join } from "node:path";
@@ -22,6 +23,7 @@ export default defineConfig({
     },
     clearScreen: false,
     plugins: [
+        tailwindcss(),
         react(),
         {
             name: "print-custom-url",

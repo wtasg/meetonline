@@ -18,16 +18,20 @@
     "e2e:docker": "echo 'NOTE: This script is intended for containerized environments where cleanup is handled by the container lifecycle.' && npm run dev:e2e & sleep 5 && NODE_EXTRA_CA_CERTS=./.cert/cert.pem npx playwright test --reporter=list"
   },
   "dependencies": {
+    "@wtasnorg/ui": "^0.11.0",
     "dotenv": "^17.4.2",
-    "lucide-react": "^0.562.0",
+    "lucide-react": "^1.97.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "uuid": "^13.0.2"
+    "tailwindcss": "^4.3.5",
+    "uuid": "^13.0.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@stylistic/eslint-plugin": "^6.1.2",
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",

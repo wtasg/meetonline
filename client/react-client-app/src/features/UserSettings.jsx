@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, Divider, Heading, Label, Spinner, Stack, Switch } from "@wtasnorg/ui";
 import {
     fetchUserSettings,
     updateFontSize,
@@ -161,30 +162,24 @@ function UserSettings({ isOpen, onClose }) {
         }
     }
 
-    if (!isOpen) return null;
-
     return (
-        <div className="settings-modal-overlay overlay" onClick={onClose}>
-            <div className="settings-modal" onClick={(e) => e.stopPropagation()}>
-                <div className="settings-header flex sb vac">
-                    <h2>Settings</h2>
-                    <div className="button clickable flex hac vac" onClick={onClose} aria-label="Close settings">
-                        <div className="icon">✗</div>
-                        <div className="label">Close</div>
-                    </div>
-                </div>
+        <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+            <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>Settings</DialogTitle>
+                </DialogHeader>
 
                 <ServiceError {...serviceError} />
 
                 {isLoading ? (
-                    <div className="settings-loading">Loading settings...</div>
+                    <Spinner label="Loading settings..." />
                 ) : (
-                    <div className="settings-content vflex">
+                    <Stack gap="md">
                         {/* Theme Section */}
-                        <div className="settings-section vflex">
-                            <h3>Theme</h3>
-                            <div className="settings-row flex sb vac">
-                                <label>Color Palette</label>
+                        <Stack gap="sm">
+                            <Heading level={3}>Theme</Heading>
+                            <Stack direction="row" justify="between" align="center">
+                                <Label>Color Palette</Label>
                                 <select
                                     value={settings.theme}
                                     onChange={(e) => handleSettingChange("theme", e.target.value)}
@@ -194,9 +189,9 @@ function UserSettings({ isOpen, onClose }) {
                                         <option key={value} value={value}>{label}</option>
                                     ))}
                                 </select>
-                            </div>
-                            <div className="settings-row flex sb vac">
-                                <label>Scheme</label>
+                            </Stack>
+                            <Stack direction="row" justify="between" align="center">
+                                <Label>Scheme</Label>
                                 <select
                                     value={settings.scheme}
                                     onChange={(e) => handleSettingChange("scheme", e.target.value)}
@@ -206,9 +201,9 @@ function UserSettings({ isOpen, onClose }) {
                                         <option key={value} value={value}>{label}</option>
                                     ))}
                                 </select>
-                            </div>
-                            <div className="settings-row flex sb vac">
-                                <label>Color Filter</label>
+                            </Stack>
+                            <Stack direction="row" justify="between" align="center">
+                                <Label>Color Filter</Label>
                                 <select
                                     value={settings.filter}
                                     onChange={(e) => handleSettingChange("filter", e.target.value)}
@@ -218,14 +213,16 @@ function UserSettings({ isOpen, onClose }) {
                                         <option key={value} value={value}>{label}</option>
                                     ))}
                                 </select>
-                            </div>
-                        </div>
+                            </Stack>
+                        </Stack>
+
+                        <Divider />
 
                         {/* Font Section */}
-                        <div className="settings-section vflex">
-                            <h3>Font</h3>
-                            <div className="settings-row flex sb vac">
-                                <label>Size</label>
+                        <Stack gap="sm">
+                            <Heading level={3}>Font</Heading>
+                            <Stack direction="row" justify="between" align="center">
+                                <Label>Size</Label>
                                 <select
                                     value={settings.fontSize}
                                     onChange={(e) => handleSettingChange("fontSize", e.target.value)}
@@ -235,9 +232,9 @@ function UserSettings({ isOpen, onClose }) {
                                         <option key={value} value={value}>{label}</option>
                                     ))}
                                 </select>
-                            </div>
-                            <div className="settings-row flex sb vac">
-                                <label>Contrast</label>
+                            </Stack>
+                            <Stack direction="row" justify="between" align="center">
+                                <Label>Contrast</Label>
                                 <select
                                     value={settings.fontContrast}
                                     onChange={(e) => handleSettingChange("fontContrast", e.target.value)}
@@ -247,54 +244,54 @@ function UserSettings({ isOpen, onClose }) {
                                         <option key={value} value={value}>{label}</option>
                                     ))}
                                 </select>
-                            </div>
-                        </div>
+                            </Stack>
+                        </Stack>
+
+                        <Divider />
 
                         {/* Notifications Section */}
-                        <div className="settings-section vflex">
-                            <h3>Notifications</h3>
-                            <div className="settings-row flex sb vac">
-                                <label>Enable Notifications</label>
-                                <input
-                                    type="checkbox"
+                        <Stack gap="sm">
+                            <Heading level={3}>Notifications</Heading>
+                            <Stack direction="row" justify="between" align="center">
+                                <Label>Enable Notifications</Label>
+                                <Switch
                                     checked={settings.notifications}
-                                    onChange={(e) => handleSettingChange("notifications", e.target.checked)}
-                                    className="settings-checkbox"
+                                    onCheckedChange={(checked) => handleSettingChange("notifications", checked)}
                                 />
-                            </div>
-                        </div>
+                            </Stack>
+                        </Stack>
+
+                        <Divider />
 
                         {/* Online Presence Section */}
-                        <div className="settings-section vflex">
-                            <h3>Online Presence</h3>
-                            <div className="settings-row flex sb vac">
-                                <label>Show Online Status</label>
-                                <input
-                                    type="checkbox"
+                        <Stack gap="sm">
+                            <Heading level={3}>Online Presence</Heading>
+                            <Stack direction="row" justify="between" align="center">
+                                <Label>Show Online Status</Label>
+                                <Switch
                                     checked={settings.onlinePresence}
-                                    onChange={(e) => handleSettingChange("onlinePresence", e.target.checked)}
-                                    className="settings-checkbox"
+                                    onCheckedChange={(checked) => handleSettingChange("onlinePresence", checked)}
                                 />
-                            </div>
-                        </div>
+                            </Stack>
+                        </Stack>
+
+                        <Divider />
 
                         {/* Sounds Section */}
-                        <div className="settings-section vflex">
-                            <h3>Sounds</h3>
-                            <div className="settings-row flex sb vac">
-                                <label>Enable Sounds</label>
-                                <input
-                                    type="checkbox"
+                        <Stack gap="sm">
+                            <Heading level={3}>Sounds</Heading>
+                            <Stack direction="row" justify="between" align="center">
+                                <Label>Enable Sounds</Label>
+                                <Switch
                                     checked={settings.sounds}
-                                    onChange={(e) => handleSettingChange("sounds", e.target.checked)}
-                                    className="settings-checkbox"
+                                    onCheckedChange={(checked) => handleSettingChange("sounds", checked)}
                                 />
-                            </div>
-                        </div>
-                    </div>
+                            </Stack>
+                        </Stack>
+                    </Stack>
                 )}
-            </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }
 

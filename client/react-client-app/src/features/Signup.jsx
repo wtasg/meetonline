@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, Container, Input, Label, Stack } from "@wtasnorg/ui";
 import { hasUserSession } from "../utils/session";
 import { preSignupAction } from "../actions/authActions";
 import { Link } from "../components/Link";
@@ -40,50 +41,54 @@ function Signup({ onSignup }) {
     }, []);
 
     return (
-        <div className="container p-3 flex hac vac">
-            <div className="form-container max-w-sm vflex">
-                <h2>Signup</h2>
-                {presignupError && <ServiceError hasError={true} message={presignupError}></ServiceError>}
+        <Container className="p-3 flex hac vac">
+            <Card className="w-full max-w-sm">
+                <CardHeader>
+                    <CardTitle>Signup</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Stack gap="md">
+                        {presignupError && <ServiceError hasError={true} message={presignupError} />}
 
-                <div className="form-group">
-                    <label htmlFor="signup_username" className="form-label">
-                        Username
-                    </label>
-                    <input
-                        type="text"
-                        id="signup_username"
-                        name="signup_username"
-                        placeholder="Username"
-                        value={signup_username}
-                        onChange={e => updateSignupUsername(e.target.value)}
-                        className="form-input"
-                    />
-                </div>
+                        <Stack gap="xs">
+                            <Label htmlFor="signup_username">Username</Label>
+                            <Input
+                                type="text"
+                                id="signup_username"
+                                name="signup_username"
+                                placeholder="Username"
+                                value={signup_username}
+                                onChange={e => updateSignupUsername(e.target.value)}
+                            />
+                        </Stack>
 
-                <div className="form-group">
-                    <label htmlFor="signup_password" className="form-label">
-                        Password
-                    </label>
-                    <input
-                        type="password"
-                        id="signup_password"
-                        name="signup_password"
-                        placeholder="Password"
-                        value={signup_password}
-                        onChange={e => updateSignupPassword(e.target.value)}
-                        className="form-input"
-                    />
-                </div>
+                        <Stack gap="xs">
+                            <Label htmlFor="signup_password">Password</Label>
+                            <Input
+                                type="password"
+                                id="signup_password"
+                                name="signup_password"
+                                placeholder="Password"
+                                value={signup_password}
+                                onChange={e => updateSignupPassword(e.target.value)}
+                            />
+                        </Stack>
 
-                <div className="form-actions">
-                    <button type="button" className="btn btn-primary cta" onClick={onSignupLocal}>Signup</button>
-                </div>
-
-                <div>
+                        <Button
+                            type="button"
+                            priority="primary"
+                            fullWidth
+                            onClick={onSignupLocal}
+                        >
+                            Signup
+                        </Button>
+                    </Stack>
+                </CardContent>
+                <CardFooter>
                     <Link to="/login">login instead</Link>
-                </div>
-            </div>
-        </div>
+                </CardFooter>
+            </Card>
+        </Container>
     );
 }
 

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Container, Heading, Spinner, Stack, Text } from "@wtasnorg/ui";
 import { useNavigate } from "../hooks/useNavigate";
 import { useSession } from "../hooks/useSession";
 import { storeTokens } from "../utils/jwt";
@@ -42,12 +43,13 @@ function OAuthCallback() {
     }, [login, navigate]);
 
     return (
-        <div className="container flex hac vac p-5">
-            <div className="text-center">
-                <h2>Completing login...</h2>
-                <p className="text-muted">Please wait while we set up your session.</p>
-            </div>
-        </div>
+        <Container className="flex hac vac p-5">
+            <Stack align="center" gap="sm" className="text-center">
+                <Spinner size="lg" label="Completing login..." />
+                <Heading level={2}>Completing login...</Heading>
+                <Text variant="muted">Please wait while we set up your session.</Text>
+            </Stack>
+        </Container>
     );
 }
 
