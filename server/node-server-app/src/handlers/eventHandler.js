@@ -7,9 +7,10 @@ import {
     getLatestEvents,
     getLatestEventsForUser,
 } from "../database/event.js";
+import { hasSucceededPayment, getSucceededEventIdsForUser } from "../database/payment.js";
 import { EventModel } from "../models/eventModel.js";
 import { isValidPriceMinor } from "../models/paymentModel.js";
-import { getUserProfileByUsername } from "../database/user_profile.js";
+import { getUserProfileByUsername, getUserProfileByUserId } from "../database/user_profile.js";
 import { hybridAuthMiddleware } from "../middlewares/hybridAuthMiddleware.js";
 import { apiRateLimiter } from "../middlewares/rateLimitMiddleware.js";
 import { createPendingDeletion } from "../database/pending_deletions.js";
@@ -163,9 +164,15 @@ async function eventGET(req, res) {
             });
         }
 
+        const viewer = await getUserProfileByUserId(req.user?.userId);
+        const isOrganiser = viewer?.id && String(event.organiserId) === String(viewer.id);
+        const hasEntitlement = viewer?.id && !isOrganiser
+            ? await hasSucceededPayment(event.id, viewer.id)
+            : false;
+
         return res.status(200).json({
             ok: true,
-            event: event.toClient(),
+            event: event.toClient({ canViewLocation: Boolean(isOrganiser || hasEntitlement) }),
             message: "Success."
         });
     } catch (err) {
@@ -213,10 +220,19 @@ async function eventsGET(req, res) {
             orderKey,
             orderBy,
         });
+        const entitledIds = await getSucceededEventIdsForUser(
+            events.map((event) => event.id),
+            userProfile.id
+        );
 
         return res.status(200).json({
             ok: true,
-            events: events.map(e => e.toClient()),
+            events: events.map((event) => event.toClient({
+                canViewLocation: Boolean(
+                    String(event.organiserId) === String(userProfile.id) ||
+                    entitledIds.has(String(event.id))
+                ),
+            })),
             message: "Success."
         });
     } catch (err) {
@@ -463,10 +479,21 @@ async function newEventsGET(req, res) {
 async function userNewEventsGET(req, res) {
     try {
         const events = await getLatestEventsForUser();
+        const viewer = await getUserProfileByUserId(req.user?.userId);
+        const entitledIds = viewer?.id
+            ? await getSucceededEventIdsForUser(events.map((event) => event.id), viewer.id)
+            : new Set();
 
         return res.status(200).json({
             ok: true,
-            user_new_events: events.map(e => e.toClient()),
+            user_new_events: events.map((event) => event.toClient({
+                canViewLocation: Boolean(
+                    viewer?.id && (
+                        String(event.organiserId) === String(viewer.id) ||
+                        entitledIds.has(String(event.id))
+                    )
+                ),
+            })),
             message: "Success."
         });
     } catch (err) {

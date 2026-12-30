@@ -88,7 +88,7 @@ async function listNotificationsByUserProfileId(userProfileId, options = {}) {
  * @param {object} payload
  * @returns {Promise<NotificationModel|null>}
  */
-async function createNotification(payload) {
+async function createNotification(payload, client = null) {
     try {
         if (!payload) {
             console.error("createNotification: missing payload");
@@ -145,7 +145,7 @@ async function createNotification(payload) {
             RETURNING *;
         `;
 
-        const res = await dbQuery(query, values);
+        const res = client ? await client.query(query, values) : await dbQuery(query, values);
         if (!res || res.rowCount === 0) return null;
         return NotificationModel.fromDatabaseRow(res.rows[0]);
 
