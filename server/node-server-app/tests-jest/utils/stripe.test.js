@@ -5,6 +5,7 @@ const originalEnv = {
     STRIPE_ENABLED: process.env.STRIPE_ENABLED,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    NODE_ENV: process.env.NODE_ENV,
 };
 
 function restoreEnvValue(key, value) {
@@ -16,6 +17,7 @@ afterEach(() => {
     restoreEnvValue("STRIPE_ENABLED", originalEnv.STRIPE_ENABLED);
     restoreEnvValue("STRIPE_SECRET_KEY", originalEnv.STRIPE_SECRET_KEY);
     restoreEnvValue("STRIPE_WEBHOOK_SECRET", originalEnv.STRIPE_WEBHOOK_SECRET);
+    restoreEnvValue("NODE_ENV", originalEnv.NODE_ENV);
 });
 
 describe("Stripe startup configuration", () => {
@@ -32,6 +34,7 @@ describe("Stripe startup configuration", () => {
 
     it("disables routes and warns when enabled without required secrets", () => {
         process.env.STRIPE_ENABLED = "true";
+        process.env.NODE_ENV = "development";
         delete process.env.STRIPE_SECRET_KEY;
         process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
         const logger = { info: jest.fn(), warn: jest.fn() };
@@ -39,6 +42,17 @@ describe("Stripe startup configuration", () => {
         expect(validateStripeEnvironment(logger)).toBe(false);
         expect(isStripeEnabled()).toBe(false);
         expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining("STRIPE_SECRET_KEY"));
+    });
+
+    it("fails startup in production when enabled without required secrets", () => {
+        process.env.STRIPE_ENABLED = "true";
+        process.env.NODE_ENV = "production";
+        delete process.env.STRIPE_SECRET_KEY;
+        delete process.env.STRIPE_WEBHOOK_SECRET;
+        const logger = { info: jest.fn(), warn: jest.fn() };
+
+        expect(() => validateStripeEnvironment(logger)).toThrow("Invalid production Stripe configuration");
+        expect(isStripeEnabled()).toBe(false);
     });
 
     it("enables routes when the flag and both secrets are configured", () => {

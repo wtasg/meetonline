@@ -233,11 +233,13 @@ When calling `stripe.checkout.sessions.create`, always set both `client_referenc
 `STRIPE_ENABLED=false` and blank credentials by default. The server logs that
 Stripe is disabled at startup unless the flag is exactly `true` and both
 `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are present. Missing keys while
-enabled produce a warning and leave payment endpoints returning `503`; they do
-not prevent the rest of the application from starting. `FRONTEND_URL` controls
-the Checkout success and cancel redirects. Never put real credentials in either
-tracked template; put development credentials in the gitignored `.env` and
-production credentials in the deployment secret store.
+enabled produce a warning and leave payment endpoints returning `503` in
+development; they do not prevent local startup. In production, the same
+misconfiguration fails startup so a rollout cannot silently serve unavailable
+payment routes. `FRONTEND_URL` controls the Checkout success and cancel
+redirects. Never put real credentials in either tracked template; put
+development credentials in the gitignored `.env` and production credentials in
+the deployment secret store.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -263,7 +265,7 @@ production credentials in the deployment secret store.
    ```sh
    stripe listen \
      --events checkout.session.completed,checkout.session.expired,payment_intent.payment_failed,charge.refunded \
-     --forward-to localhost:9006/webhooks/stripe
+     --forward-to http://localhost:9006/webhooks/stripe
    ```
 
 4. Create a paid test event and complete a hosted Checkout with a Stripe test

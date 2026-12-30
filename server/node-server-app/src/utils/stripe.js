@@ -35,7 +35,11 @@ function validateStripeEnvironment(logger = console) {
     const missing = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]
         .filter((name) => !process.env[name]);
     if (missing.length > 0) {
-        logger.warn(`Stripe payments disabled: missing ${missing.join(", ")}.`);
+        const message = `Stripe payments disabled: missing ${missing.join(", ")}.`;
+        logger.warn(message);
+        if (process.env.NODE_ENV === "production") {
+            throw new Error(`Invalid production Stripe configuration. ${message}`);
+        }
         return false;
     }
 
