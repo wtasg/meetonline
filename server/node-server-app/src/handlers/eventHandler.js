@@ -8,6 +8,7 @@ import {
     getLatestEventsForUser,
 } from "../database/event.js";
 import { EventModel } from "../models/eventModel.js";
+import { isValidPriceMinor } from "../models/paymentModel.js";
 import { getUserProfileByUsername } from "../database/user_profile.js";
 import { hybridAuthMiddleware } from "../middlewares/hybridAuthMiddleware.js";
 import { apiRateLimiter } from "../middlewares/rateLimitMiddleware.js";
@@ -44,6 +45,8 @@ async function eventPOST(req, res) {
             startAt,
             endAt,
             isPaid,
+            priceMinor,
+            currency,
             isBroadcast,
             broadcastType,
             tags,
@@ -88,13 +91,27 @@ async function eventPOST(req, res) {
             });
         }
 
+        const normalizedIsPaid = Boolean(isPaid);
+        const normalizedCurrency = (typeof currency === "string" && currency.trim()) ? currency.trim().toLowerCase() : "usd";
+        const normalizedPriceMinor = normalizedIsPaid ? Number(priceMinor ?? 0) : 0;
+
+        if (normalizedIsPaid && !isValidPriceMinor(normalizedPriceMinor, normalizedCurrency)) {
+            return res.status(400).json({
+                ok: false,
+                event: EventModel.null().toClient(),
+                message: "Valid priceMinor and supported currency are required for paid events."
+            });
+        }
+
         const event = await createEvent(userProfile.id, {
             title,
             description: description || "",
             onlineLocation: onlineLocation || "",
             startAt,
             endAt,
-            isPaid: isPaid || false,
+            isPaid: normalizedIsPaid,
+            priceMinor: normalizedPriceMinor,
+            currency: normalizedCurrency,
             isBroadcast: isBroadcast || false,
             broadcastType: broadcastType || null,
             tags: tags || "",
@@ -114,7 +131,7 @@ async function eventPOST(req, res) {
 
         return res.status(201).json({
             ok: true,
-            event: event.toClient(),
+            event: event.toClient({ canViewLocation: true }),
             message: "Event created successfully."
         });
     } catch (err) {
@@ -267,6 +284,28 @@ async function eventPATCH(req, res) {
         if (clientUpdates.startAt !== undefined) dbUpdates.start_at = clientUpdates.startAt;
         if (clientUpdates.endAt !== undefined) dbUpdates.end_at = clientUpdates.endAt;
         if (clientUpdates.isPaid !== undefined) dbUpdates.is_paid = clientUpdates.isPaid;
+        if (clientUpdates.priceMinor !== undefined) dbUpdates.price_minor = clientUpdates.priceMinor;
+        if (clientUpdates.currency !== undefined) dbUpdates.currency = String(clientUpdates.currency).trim().toLowerCase();
+
+        const nextIsPaid = dbUpdates.is_paid !== undefined ? Boolean(dbUpdates.is_paid) : Boolean(existingEvent.isPaid);
+        const nextCurrency = dbUpdates.currency !== undefined ? dbUpdates.currency : (existingEvent.currency || "usd");
+        const nextPriceMinor = nextIsPaid
+            ? (dbUpdates.price_minor !== undefined ? Number(dbUpdates.price_minor) : Number(existingEvent.priceMinor ?? 0))
+            : 0;
+
+        if (nextIsPaid && !isValidPriceMinor(nextPriceMinor, nextCurrency)) {
+            return res.status(400).json({
+                ok: false,
+                event: EventModel.null().toClient(),
+                message: "Valid priceMinor and supported currency are required for paid events."
+            });
+        }
+        if (dbUpdates.is_paid !== undefined || dbUpdates.price_minor !== undefined) {
+            dbUpdates.price_minor = nextPriceMinor;
+        }
+        if (dbUpdates.currency !== undefined) {
+            dbUpdates.currency = nextCurrency;
+        }
         if (clientUpdates.isBroadcast !== undefined) dbUpdates.is_broadcast = clientUpdates.isBroadcast;
         if (clientUpdates.broadcastType !== undefined) dbUpdates.broadcast_type = clientUpdates.broadcastType;
         if (clientUpdates.tags !== undefined) dbUpdates.tags = clientUpdates.tags;
@@ -288,7 +327,7 @@ async function eventPATCH(req, res) {
 
         return res.status(200).json({
             ok: true,
-            event: event.toClient(),
+            event: event.toClient({ canViewLocation: true }),
             message: "Event updated successfully."
         });
     } catch (err) {

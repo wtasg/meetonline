@@ -1,6 +1,7 @@
 import { query as dbQuery } from "./query.js";
 import { getUserProfileByUsername } from "./user_profile.js";
 import { EventModel, eventKeyMap } from "../models/eventModel.js";
+import { isValidPriceMinor } from "../models/paymentModel.js";
 
 /**
  *  Get event by ID
@@ -150,6 +151,17 @@ async function createEvent(organiserId, payload) {
             return v === true || v === "true" || v === 1;
         };
 
+        const isPaid = castBool(get("isPaid", "is_paid"), false);
+        const rawCurrency = get("currency", "currency");
+        const currency = (typeof rawCurrency === "string" && rawCurrency.trim()) ? rawCurrency.trim().toLowerCase() : "usd";
+        const rawPriceMinor = get("priceMinor", "price_minor");
+        const priceMinor = isPaid ? Number(rawPriceMinor ?? 0) : 0;
+
+        if (isPaid && !isValidPriceMinor(priceMinor, currency)) {
+            console.error("createEvent: invalid price_minor/currency for paid event");
+            return null;
+        }
+
         const values = [
             organiserId,
             get("organisers", "organisers") ?? "",
@@ -158,7 +170,9 @@ async function createEvent(organiserId, payload) {
             get("onlineLocation", "online_location") ?? "",
             startTs.toISOString(),
             endTs.toISOString(),
-            castBool(get("isPaid", "is_paid"), false),
+            isPaid,
+            priceMinor,
+            currency,
             castBool(get("isBroadcast", "is_broadcast"), false),
             get("broadcastType", "broadcast_type") ?? "",
             (() => { const t = get("tags", "tags"); return Array.isArray(t) ? t.join(",") : (t ?? ""); })(),
@@ -173,12 +187,12 @@ async function createEvent(organiserId, payload) {
         const query = `
             INSERT INTO public.event
               (organiser_id, organisers, title, description, online_location,
-               start_at, end_at, is_paid, is_broadcast, broadcast_type,
-               tags, categories, is_interactive, is_anonymous,
-               interested, attached_documents, group_id)
+               start_at, end_at, is_paid, price_minor, currency,
+               is_broadcast, broadcast_type, tags, categories,
+               is_interactive, is_anonymous, interested, attached_documents, group_id)
             VALUES
               ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-               $11, $12, $13, $14, $15, $16, $17)
+               $11, $12, $13, $14, $15, $16, $17, $18, $19)
             RETURNING *;
         `;
 
@@ -231,7 +245,8 @@ async function updateEvent(id, updates = {}) {
 
         const ALLOWED = new Set([
             "organisers", "title", "description", "online_location",
-            "start_at", "end_at", "is_paid", "is_broadcast", "broadcast_type",
+            "start_at", "end_at", "is_paid", "price_minor", "currency",
+            "is_broadcast", "broadcast_type",
             "tags", "categories", "is_interactive", "is_anonymous",
             "interested", "attached_documents", "group_id",
             "is_hidden", "is_archived"
@@ -261,6 +276,10 @@ async function updateEvent(id, updates = {}) {
                 val = val ? new Date(val).toISOString() : null;
             } else if (["is_paid", "is_broadcast", "is_interactive", "is_anonymous", "is_hidden", "is_archived"].includes(snake)) {
                 val = (val === true || val === "true" || val === 1);
+            } else if (snake === "price_minor") {
+                val = (val === undefined || val === null || val === "") ? 0 : Number(val);
+            } else if (snake === "currency") {
+                val = (typeof val === "string" && val.trim()) ? val.trim().toLowerCase() : "usd";
             } else if (snake === "group_id") {
                 val = (val === undefined || val === null || val === "") ? 0 : Number(val);
             } else if (snake === "tags" || snake === "categories") {

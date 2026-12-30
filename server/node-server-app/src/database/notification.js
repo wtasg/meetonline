@@ -117,6 +117,9 @@ async function createNotification(payload) {
             "group_create",
             "group_modify",
             "group_delete",
+            "payment_succeeded",
+            "payment_failed",
+            "payment_refunded",
             "message",
             "system",
             "other"
