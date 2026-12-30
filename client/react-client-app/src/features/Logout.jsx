@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { LogOut } from "lucide-react";
+import { Button } from "@wtasnorg/ui";
 import { useSession } from "../hooks/useSession";
 import { navigateTo } from "../hooks/useNavigate";
 import { logoutAction } from "../actions/authActions";
@@ -21,15 +22,17 @@ function Logout() {
     }
 
     return (
-        <>
-            <LogOut size={16} />
-            <span
-                onClick={handleLogout}
-                className={`logout-text ${loggingOut ? "" : "clickable"}`}
-            >
-                {loggingOut ? "Logging out..." : "Logout"}
-            </span>
-        </>
+        <Button
+            type="button"
+            priority="ghost"
+            size="sm"
+            loading={loggingOut}
+            leftIcon={<LogOut size={16} />}
+            onClick={handleLogout}
+            className="logout-text"
+        >
+            {loggingOut ? "Logging out..." : "Logout"}
+        </Button>
     );
 }
 

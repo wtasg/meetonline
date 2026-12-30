@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Button, Card, CardContent, EmptyState, Heading, Spinner, Stack, Text } from "@wtasnorg/ui";
 import { SocialLoginButtons } from "../components/SocialLoginButtons";
 import { loadOAuthConnectionsAction, disconnectOAuthAction } from "../actions/oauthActions";
 
@@ -33,38 +34,45 @@ function ConnectedAccounts() {
         }
     };
 
-    if (loading) return <div>Loading connections...</div>;
+    if (loading) {
+        return <Spinner label="Loading connections..." />;
+    }
 
     return (
-        <div className="vflex gap-3 mt-4">
-            <h3 className="h4">Social Connections</h3>
-            <p className="text-muted text-sm">Connect your social accounts to log in faster.</p>
+        <Stack gap="md" className="mt-4">
+            <Stack gap="xs">
+                <Heading level={3}>Social Connections</Heading>
+                <Text size="sm" variant="muted">Connect your social accounts to log in faster.</Text>
+            </Stack>
 
-            <div className="vflex gap-2">
+            <Stack gap="sm">
                 {connections.length > 0 ? (
                     connections.map(c => (
-                        <div key={c.provider} className="flex sb vac p-2 b-solid b-1 rounded">
-                            <div className="vflex">
-                                <span className="font-bold capitalize">{c.provider}</span>
-                                <span className="text-sm text-muted">{c.email}</span>
-                            </div>
-                            <button
-                                className="btn btn-secondary btn-sm"
-                                onClick={() => handleDisconnect(c.provider)}
-                            >
-                                Disconnect
-                            </button>
-                        </div>
+                        <Card key={c.provider} padding="sm">
+                            <CardContent>
+                                <Stack direction="row" justify="between" align="center">
+                                    <Stack gap="xs">
+                                        <Text weight="bold" className="capitalize">{c.provider}</Text>
+                                        <Text size="sm" variant="muted">{c.email}</Text>
+                                    </Stack>
+                                    <Button
+                                        priority="secondary"
+                                        size="sm"
+                                        onClick={() => handleDisconnect(c.provider)}
+                                    >
+                                        Disconnect
+                                    </Button>
+                                </Stack>
+                            </CardContent>
+                        </Card>
                     ))
                 ) : (
-                    <div className="p-3 bg-muted rounded text-center">
-                        <span className="text-muted">No social accounts connected.</span>
-                    </div>
+                    <EmptyState size="sm" title="No social accounts connected." />
                 )}
-            </div>
+            </Stack>
 
             <SocialLoginButtons mode="connect" />
-        </div>
+        </Stack>
     );
 }
 

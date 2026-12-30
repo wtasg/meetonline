@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Alert, AlertDescription, Button, Card, CardContent, CardFooter, CardHeader, CardTitle, Container, Input, Label, Stack } from "@wtasnorg/ui";
 import { ServiceError } from "../components/Error";
 import { location } from "../session";
 import { Link } from "../components/Link";
@@ -6,7 +7,8 @@ import { SocialLoginButtons } from "../components/SocialLoginButtons";
 
 /**
  * Returns true if user credentials are valid to POST
- * @param {{username: string, password: string}} options user credentials to be validated
+ * @param {string} username
+ * @param {string} password
  * @returns {boolean}
  */
 function areUserCredentialsValid(username, password) {
@@ -19,9 +21,9 @@ function areUserCredentialsValid(username, password) {
 function Login({ onLogin }) {
     const [login_password, set_login_password] = useState("");
     const [login_username, set_login_username] = useState("");
-    const [btn_options, set_btn_options] = useState({ "aria-disabled": true, disabled: "disabled" });
+    const [isValid, setIsValid] = useState(false);
 
-    const [fromSignup, _] = useState(location.retrieve("path")?.endsWith("#signup:true") || false);
+    const [fromSignup] = useState(location.retrieve("path")?.endsWith("#signup:true") || false);
     const [failedLogin, setFailedLogin] = useState(false);
 
     function updateLoginPassword(password) {
@@ -38,7 +40,6 @@ function Login({ onLogin }) {
         }
 
         try {
-            // Delegate authentication to parent - it handles authTokenAction and state
             if (onLogin) {
                 await onLogin({ username: login_username, password: login_password });
             }
@@ -51,65 +52,67 @@ function Login({ onLogin }) {
     }
 
     useEffect(() => {
-        if (areUserCredentialsValid(login_username, login_password)) {
-            set_btn_options({ "aria-disabled": false });
-        } else {
-            set_btn_options({ "aria-disabled": true, disabled: "disabled" });
-        }
+        setIsValid(areUserCredentialsValid(login_username, login_password));
     }, [login_password, login_username]);
 
     return (
-        <div className="container p-3 flex hac vac">
-            <div className="form-container max-w-sm vflex">
-                <h2>Login</h2>
+        <Container className="p-3 flex hac vac">
+            <Card className="w-full max-w-sm">
+                <CardHeader>
+                    <CardTitle>Login</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Stack gap="md">
+                        {failedLogin && <ServiceError hasError={true} message="login failed" />}
+                        {fromSignup && (
+                            <Alert variant="success">
+                                <AlertDescription>Signup was successful!</AlertDescription>
+                            </Alert>
+                        )}
 
-                {failedLogin && <ServiceError hasError={true} message="login failed"></ServiceError>}
-                {fromSignup && <p className="message message--success">Signup was successful!</p>}
+                        <Stack gap="xs">
+                            <Label htmlFor="login_username">Username</Label>
+                            <Input
+                                type="text"
+                                id="login_username"
+                                name="login_username"
+                                placeholder="Username"
+                                value={login_username}
+                                onChange={e => updateLoginUsername(e.target.value)}
+                            />
+                        </Stack>
 
-                <div className="form-group">
-                    <label htmlFor="login_username" className="form-label">
-                        Username
-                    </label>
-                    <input
-                        type="text"
-                        id="login_username"
-                        name="login_username"
-                        placeholder="Username"
-                        value={login_username}
-                        onChange={e => updateLoginUsername(e.target.value)}
-                        className="form-input"
-                    />
-                </div>
+                        <Stack gap="xs">
+                            <Label htmlFor="login_password">Password</Label>
+                            <Input
+                                type="password"
+                                id="login_password"
+                                name="login_password"
+                                placeholder="Password"
+                                value={login_password}
+                                onChange={e => updateLoginPassword(e.target.value)}
+                            />
+                        </Stack>
 
-                <div className="form-group">
-                    <label htmlFor="login_password" className="form-label">
-                        Password
-                    </label>
-                    <input
-                        type="password"
-                        id="login_password"
-                        name="login_password"
-                        placeholder="Password"
-                        value={login_password}
-                        onChange={e => updateLoginPassword(e.target.value)}
-                        className="form-input"
-                    />
-                </div>
+                        <Button
+                            type="button"
+                            priority="primary"
+                            fullWidth
+                            disabled={!isValid}
+                            onClick={onLoginLocal}
+                        >
+                            Login
+                        </Button>
 
-                <div className="form-actions">
-                    <button {...btn_options}
-                        type="button"
-                        className="btn btn-primary cta"
-                        onClick={onLoginLocal}>Login</button>
-                </div>
-
-                <SocialLoginButtons mode="login" />
-
-                <div className="mt-3">
+                        <SocialLoginButtons mode="login" />
+                    </Stack>
+                </CardContent>
+                <CardFooter>
                     <Link to="/signup">create a new account</Link>
-                </div>
-            </div>
-        </div>);
+                </CardFooter>
+            </Card>
+        </Container>
+    );
 }
 
 export { Login };

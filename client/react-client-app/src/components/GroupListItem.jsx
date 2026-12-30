@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Stack, Text } from "@wtasnorg/ui";
 
 /**
  * GroupListItem - Display a single group in a list
@@ -20,47 +21,48 @@ function GroupListItem({ group, isAuthenticated, isMinimal }) {
     };
 
     if (isMinimal || !isAuthenticated) {
-        // Show minimal info (name + created date)
         return (
-            <div className="card p-2">
-                <div className="list-item__title">{group.groupName}</div>
-                <div className="list-item__meta">
-                    Created: {formatDate(group.createdAt)}
-                </div>
-            </div>
+            <Card padding="sm">
+                <CardHeader>
+                    <CardTitle>{group.groupName}</CardTitle>
+                    <CardDescription>Created: {formatDate(group.createdAt)}</CardDescription>
+                </CardHeader>
+            </Card>
         );
     }
 
-    // Authenticated user can see full details
     return (
-        <div className="card">
-            <div
+        <Card padding="sm">
+            <CardHeader
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="clickable flex gap-2"
+                className="clickable"
             >
-                <div>{isExpanded ? "[-]" : "[+]"}</div> <div className="list-item__title">{group.groupName}</div>
-            </div>
-            <div className="text-muted text-sm">
-                Created: {formatDate(group.createdAt)}
-            </div>
+                <Stack direction="row" align="center" gap="sm">
+                    <Badge variant="outline" size="sm">{isExpanded ? "-" : "+"}</Badge>
+                    <CardTitle>{group.groupName}</CardTitle>
+                </Stack>
+                <CardDescription>Created: {formatDate(group.createdAt)}</CardDescription>
+            </CardHeader>
             {isExpanded && (
-                <div className="vflex gap-1 mt-2 px-3">
-                    {group.description && (
-                        <div><strong>Description:</strong> {group.description}</div>
-                    )}
-                    <div><strong>Public:</strong> {group.isPublic ? "Yes" : "No"}</div>
-                    {group.tags && (
-                        <div><strong>Tags:</strong> {group.tags}</div>
-                    )}
-                    {group.categories && (
-                        <div><strong>Categories:</strong> {group.categories}</div>
-                    )}
-                    {group.members && (
-                        <div><strong>Members:</strong> {group.members}</div>
-                    )}
-                </div>
+                <CardContent>
+                    <Stack gap="xs">
+                        {group.description && (
+                            <Text><strong>Description:</strong> {group.description}</Text>
+                        )}
+                        <Text><strong>Public:</strong> {group.isPublic ? "Yes" : "No"}</Text>
+                        {group.tags && (
+                            <Text><strong>Tags:</strong> {group.tags}</Text>
+                        )}
+                        {group.categories && (
+                            <Text><strong>Categories:</strong> {group.categories}</Text>
+                        )}
+                        {group.members && (
+                            <Text><strong>Members:</strong> {group.members}</Text>
+                        )}
+                    </Stack>
+                </CardContent>
             )}
-        </div>
+        </Card>
     );
 }
 

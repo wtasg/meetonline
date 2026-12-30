@@ -1,17 +1,23 @@
+import { Alert, AlertDescription, AlertTitle } from "@wtasnorg/ui";
+
 function Error({ children }) {
-    return <div className="box error message message--error">
-        {children}
-    </div>;
+    return (
+        <Alert variant="destructive">
+            <AlertDescription>{children}</AlertDescription>
+        </Alert>
+    );
 }
 
 function ServiceError({ message, hasError, children }) {
     if (!hasError) {
         return null;
     }
-    return <Error>
-        <div>{message}</div>
-        <div>{children}</div>
-    </Error>;
+    return (
+        <Alert variant="destructive">
+            {message && <AlertTitle>{message}</AlertTitle>}
+            {children && <AlertDescription>{children}</AlertDescription>}
+        </Alert>
+    );
 }
 
 export {

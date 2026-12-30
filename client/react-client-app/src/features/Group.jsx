@@ -1,6 +1,25 @@
 import { useState, useEffect } from "react";
 import { CheckCircle, XCircle } from "lucide-react";
 import {
+    Alert,
+    AlertDescription,
+    Badge,
+    Button,
+    Card,
+    CardContent,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+    Container,
+    EmptyState,
+    Heading,
+    Input,
+    Label,
+    Stack,
+    Text,
+    Textarea,
+} from "@wtasnorg/ui";
+import {
     createGroup,
     fetchGroups,
     fetchGroup,
@@ -180,227 +199,250 @@ function Group() {
     };
 
     return (
-        <div className="container p-3">
-            <div className="vflex">
-                <h1>Groups</h1>
+        <Container className="p-3">
+            <Stack gap="md">
+                <Heading level={1}>Groups</Heading>
 
                 {message.state !== MESSAGE_STATE.IDLE && (
-                    <div className={`message ${message.state === MESSAGE_STATE.SUCCESS ? "message--success" : "message--error"}`}>
-                        {message.state === MESSAGE_STATE.SUCCESS ? <CheckCircle size={20} /> : <XCircle size={20} />}
-                        {message.text}
-                    </div>
+                    <Alert variant={message.state === MESSAGE_STATE.SUCCESS ? "success" : "destructive"}>
+                        <AlertDescription>
+                            <Stack direction="row" align="center" gap="xs">
+                                {message.state === MESSAGE_STATE.SUCCESS ? <CheckCircle size={18} /> : <XCircle size={18} />}
+                                <span>{message.text}</span>
+                            </Stack>
+                        </AlertDescription>
+                    </Alert>
                 )}
 
-                <div className="flex wrap gap-2 mb-3">
-                    <button className="btn" onClick={handleCreateClick}>Create Group</button>
-                    <button className="btn" onClick={handleSearchClick}>Search Groups</button>
-                    <button className="btn" onClick={() => {
+                <Stack direction="row" gap="sm" className="wrap">
+                    <Button priority="primary" onClick={handleCreateClick}>Create Group</Button>
+                    <Button priority="secondary" onClick={handleSearchClick}>Search Groups</Button>
+                    <Button priority="secondary" onClick={() => {
                         setIsCreating(false);
                         setIsEditing(false);
                         setIsSearching(false);
                         setSelectedGroup(null);
-                    }}>View My Groups</button>
-                </div>
+                    }}>View My Groups</Button>
+                </Stack>
 
                 {isCreating && (
-                    <div className="form-container mb-4">
-                        <h2>Create New Group</h2>
-                        <form onSubmit={handleCreateGroup} className="vflex">
-                            <div className="form-group">
-                                <label className="form-label">Group Name</label>
-                                <input
-                                    className="form-input"
-                                    type="text"
-                                    value={formData.groupName}
-                                    onChange={(e) => setFormData({ ...formData, groupName: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label">Description</label>
-                                <textarea
-                                    className="form-input"
-                                    value={formData.description}
-                                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                                    rows={4}
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label className="form-checkbox-label">
-                                    <input
-                                        type="checkbox"
-                                        checked={formData.isPublic}
-                                        onChange={(e) => setFormData({ ...formData, isPublic: e.target.checked })}
-                                    />
-                                    Public Group
-                                </label>
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label">Tags</label>
-                                <input
-                                    className="form-input"
-                                    type="text"
-                                    value={formData.tags}
-                                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label">Categories</label>
-                                <input
-                                    className="form-input"
-                                    type="text"
-                                    value={formData.categories}
-                                    onChange={(e) => setFormData({ ...formData, categories: e.target.value })}
-                                />
-                            </div>
-                            <div className="form-actions">
-                                <button type="submit" className="btn btn-primary">Create</button>
-                                <button type="button" className="btn" onClick={() => setIsCreating(false)}>Cancel</button>
-                            </div>
-                        </form>
-                    </div>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Create New Group</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <form onSubmit={handleCreateGroup}>
+                                <Stack gap="md">
+                                    <Stack gap="xs">
+                                        <Label>Group Name</Label>
+                                        <Input
+                                            type="text"
+                                            value={formData.groupName}
+                                            onChange={(e) => setFormData({ ...formData, groupName: e.target.value })}
+                                            required
+                                        />
+                                    </Stack>
+                                    <Stack gap="xs">
+                                        <Label>Description</Label>
+                                        <Textarea
+                                            value={formData.description}
+                                            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                            rows={4}
+                                        />
+                                    </Stack>
+                                    <label className="form-checkbox-label">
+                                        <input
+                                            type="checkbox"
+                                            checked={formData.isPublic}
+                                            onChange={(e) => setFormData({ ...formData, isPublic: e.target.checked })}
+                                        />
+                                        Public Group
+                                    </label>
+                                    <Stack gap="xs">
+                                        <Label>Tags</Label>
+                                        <Input
+                                            type="text"
+                                            value={formData.tags}
+                                            onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                                        />
+                                    </Stack>
+                                    <Stack gap="xs">
+                                        <Label>Categories</Label>
+                                        <Input
+                                            type="text"
+                                            value={formData.categories}
+                                            onChange={(e) => setFormData({ ...formData, categories: e.target.value })}
+                                        />
+                                    </Stack>
+                                    <Stack direction="row" gap="sm">
+                                        <Button type="submit" priority="primary">Create</Button>
+                                        <Button type="button" priority="secondary" onClick={() => setIsCreating(false)}>Cancel</Button>
+                                    </Stack>
+                                </Stack>
+                            </form>
+                        </CardContent>
+                    </Card>
                 )}
 
                 {isEditing && selectedGroup && (
-                    <div className="form-container mb-4">
-                        <h2>Edit Group</h2>
-                        <form onSubmit={handleUpdateGroup} className="vflex">
-                            <div className="form-group">
-                                <label className="form-label">Group Name</label>
-                                <input
-                                    className="form-input"
-                                    type="text"
-                                    value={formData.groupName}
-                                    onChange={(e) => setFormData({ ...formData, groupName: e.target.value })}
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label">Description</label>
-                                <textarea
-                                    className="form-input"
-                                    value={formData.description}
-                                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                                    rows={4}
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label className="form-checkbox-label">
-                                    <input
-                                        type="checkbox"
-                                        checked={formData.isPublic}
-                                        onChange={(e) => setFormData({ ...formData, isPublic: e.target.checked })}
-                                    />
-                                    Public Group
-                                </label>
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label">Tags</label>
-                                <input
-                                    className="form-input"
-                                    type="text"
-                                    value={formData.tags}
-                                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label">Categories</label>
-                                <input
-                                    className="form-input"
-                                    type="text"
-                                    value={formData.categories}
-                                    onChange={(e) => setFormData({ ...formData, categories: e.target.value })}
-                                />
-                            </div>
-                            <div className="form-actions">
-                                <button type="submit" className="btn btn-primary">Update</button>
-                                <button type="button" className="btn" onClick={() => {
-                                    setIsEditing(false);
-                                    setSelectedGroup(null);
-                                }}>Cancel</button>
-                            </div>
-                        </form>
-                    </div>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Edit Group</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <form onSubmit={handleUpdateGroup}>
+                                <Stack gap="md">
+                                    <Stack gap="xs">
+                                        <Label>Group Name</Label>
+                                        <Input
+                                            type="text"
+                                            value={formData.groupName}
+                                            onChange={(e) => setFormData({ ...formData, groupName: e.target.value })}
+                                        />
+                                    </Stack>
+                                    <Stack gap="xs">
+                                        <Label>Description</Label>
+                                        <Textarea
+                                            value={formData.description}
+                                            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                            rows={4}
+                                        />
+                                    </Stack>
+                                    <label className="form-checkbox-label">
+                                        <input
+                                            type="checkbox"
+                                            checked={formData.isPublic}
+                                            onChange={(e) => setFormData({ ...formData, isPublic: e.target.checked })}
+                                        />
+                                        Public Group
+                                    </label>
+                                    <Stack gap="xs">
+                                        <Label>Tags</Label>
+                                        <Input
+                                            type="text"
+                                            value={formData.tags}
+                                            onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                                        />
+                                    </Stack>
+                                    <Stack gap="xs">
+                                        <Label>Categories</Label>
+                                        <Input
+                                            type="text"
+                                            value={formData.categories}
+                                            onChange={(e) => setFormData({ ...formData, categories: e.target.value })}
+                                        />
+                                    </Stack>
+                                    <Stack direction="row" gap="sm">
+                                        <Button type="submit" priority="primary">Update</Button>
+                                        <Button type="button" priority="secondary" onClick={() => {
+                                            setIsEditing(false);
+                                            setSelectedGroup(null);
+                                        }}>Cancel</Button>
+                                    </Stack>
+                                </Stack>
+                            </form>
+                        </CardContent>
+                    </Card>
                 )}
 
                 {isSearching && (
-                    <div className="vflex mb-4">
-                        <h2>Search Groups</h2>
-                        <form onSubmit={handleSearch} className="vflex">
-                            <div className="form-group">
-                                <label className="form-label">Search Term</label>
-                                <input
-                                    className="form-input"
+                    <Stack gap="md">
+                        <Heading level={2}>Search Groups</Heading>
+                        <form onSubmit={handleSearch}>
+                            <Stack gap="sm">
+                                <Label>Search Term</Label>
+                                <Input
                                     type="text"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                     placeholder="Search by group name"
                                 />
-                            </div>
-                            <div>
-                                <button type="submit" className="btn btn-primary">Search</button>
-                            </div>
-                        </form>
-                        <div className="vflex gap-2 mt-3">
-                            {searchResults.map((group) => (
-                                <div key={group.id} className="card vflex">
-                                    <h3>{group.groupName}</h3>
-                                    <p>{group.description}</p>
-                                    <div className="flex gap-2">
-                                        <button className="btn" onClick={() => handleViewGroup(group.id)}>View</button>
-                                        <button className="btn btn-primary" onClick={() => handleJoinGroup(group.id)}>Join</button>
-                                    </div>
+                                <div>
+                                    <Button type="submit" priority="primary">Search</Button>
                                 </div>
+                            </Stack>
+                        </form>
+                        <Stack gap="sm">
+                            {searchResults.map((group) => (
+                                <Card key={group.id} padding="sm">
+                                    <CardHeader>
+                                        <CardTitle>{group.groupName}</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <Text>{group.description}</Text>
+                                    </CardContent>
+                                    <CardFooter>
+                                        <Stack direction="row" gap="sm">
+                                            <Button priority="secondary" size="sm" onClick={() => handleViewGroup(group.id)}>View</Button>
+                                            <Button priority="primary" size="sm" onClick={() => handleJoinGroup(group.id)}>Join</Button>
+                                        </Stack>
+                                    </CardFooter>
+                                </Card>
                             ))}
-                        </div>
-                    </div>
+                        </Stack>
+                    </Stack>
                 )}
 
                 {!isCreating && !isEditing && !isSearching && (
-                    <div className="vflex">
-                        <h2>My Groups</h2>
+                    <Stack gap="sm">
+                        <Heading level={2}>My Groups</Heading>
                         {groups.length === 0 ? (
-                            <p>No groups yet. Create one to get started!</p>
+                            <EmptyState size="sm" title="No groups yet. Create one to get started!" />
                         ) : (
-                            <div className="vflex gap-2">
+                            <Stack gap="sm">
                                 {groups.map((group) => (
-                                    <div key={group.id} className="card vflex">
-                                        <h3>{group.groupName}</h3>
-                                        <p>{group.description}</p>
-                                        <div className="vflex gap-1 text-sm">
-                                            <div><strong>Public:</strong> {group.isPublic ? "Yes" : "No"}</div>
-                                            <div><strong>Tags:</strong> {group.tags}</div>
-                                            <div><strong>Categories:</strong> {group.categories}</div>
-                                        </div>
-                                        <div className="flex gap-2 mt-2">
-                                            <button className="btn" onClick={() => handleEditClick(group)}>Edit</button>
-                                            <button className="btn btn-danger" onClick={() => handleDeleteGroup(group.id)}>Delete</button>
-                                            <button className="btn" onClick={() => handleLeaveGroup(group.id)}>Leave</button>
-                                        </div>
-                                    </div>
+                                    <Card key={group.id} padding="sm">
+                                        <CardHeader>
+                                            <Stack direction="row" justify="between" align="center">
+                                                <CardTitle>{group.groupName}</CardTitle>
+                                                <Badge variant={group.isPublic ? "success" : "secondary"} size="sm">
+                                                    {group.isPublic ? "Public" : "Private"}
+                                                </Badge>
+                                            </Stack>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <Stack gap="xs">
+                                                <Text>{group.description}</Text>
+                                                <Text size="sm" variant="muted"><strong>Tags:</strong> {group.tags}</Text>
+                                                <Text size="sm" variant="muted"><strong>Categories:</strong> {group.categories}</Text>
+                                            </Stack>
+                                        </CardContent>
+                                        <CardFooter>
+                                            <Stack direction="row" gap="sm">
+                                                <Button priority="secondary" size="sm" onClick={() => handleEditClick(group)}>Edit</Button>
+                                                <Button priority="danger" size="sm" onClick={() => handleDeleteGroup(group.id)}>Delete</Button>
+                                                <Button priority="ghost" size="sm" onClick={() => handleLeaveGroup(group.id)}>Leave</Button>
+                                            </Stack>
+                                        </CardFooter>
+                                    </Card>
                                 ))}
-                            </div>
+                            </Stack>
                         )}
-                    </div>
+                    </Stack>
                 )}
 
                 {selectedGroup && !isEditing && (
-                    <div className="detail-card mt-4">
-                        <h2>Group Details</h2>
-                        <div className="vflex gap-2">
-                            <div><strong>Name:</strong> {selectedGroup.groupName}</div>
-                            <div><strong>Description:</strong> {selectedGroup.description}</div>
-                            <div><strong>Public:</strong> {selectedGroup.isPublic ? "Yes" : "No"}</div>
-                            <div><strong>Tags:</strong> {selectedGroup.tags}</div>
-                            <div><strong>Categories:</strong> {selectedGroup.categories}</div>
-                            <div><strong>Created:</strong> {new Date(selectedGroup.createdAt).toLocaleString()}</div>
-                        </div>
-                        <div className="mt-3">
-                            <button className="btn" onClick={() => setSelectedGroup(null)}>Close</button>
-                        </div>
-                    </div>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Group Details</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Stack gap="xs">
+                                <Text><strong>Name:</strong> {selectedGroup.groupName}</Text>
+                                <Text><strong>Description:</strong> {selectedGroup.description}</Text>
+                                <Text><strong>Public:</strong> {selectedGroup.isPublic ? "Yes" : "No"}</Text>
+                                <Text><strong>Tags:</strong> {selectedGroup.tags}</Text>
+                                <Text><strong>Categories:</strong> {selectedGroup.categories}</Text>
+                                <Text><strong>Created:</strong> {new Date(selectedGroup.createdAt).toLocaleString()}</Text>
+                            </Stack>
+                        </CardContent>
+                        <CardFooter>
+                            <Button priority="secondary" onClick={() => setSelectedGroup(null)}>Close</Button>
+                        </CardFooter>
+                    </Card>
                 )}
-            </div>
-        </div>
+            </Stack>
+        </Container>
     );
 }
 

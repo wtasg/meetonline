@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Alert, AlertDescription, Container, EmptyState, Grid, Heading, Section, Spinner, Stack } from "@wtasnorg/ui";
 import { useSession } from "../hooks/useSession";
 import { fetchNewEvents, fetchUserNewEvents } from "../actions/eventActions";
 import { fetchNewGroups, fetchUserNewGroups } from "../actions/groupActions";
@@ -67,55 +68,65 @@ function Welcome() {
     }, [hasSession]);
 
     if (loading) {
-        return <div className="p-3">Loading...</div>;
+        return (
+            <Container className="p-3">
+                <Stack align="center" gap="sm">
+                    <Spinner label="Loading..." />
+                </Stack>
+            </Container>
+        );
     }
 
     if (error) {
-        return <div className="message message--error p-3">{error}</div>;
+        return (
+            <Container className="p-3">
+                <Alert variant="destructive">
+                    <AlertDescription>{error}</AlertDescription>
+                </Alert>
+            </Container>
+        );
     }
 
     return (
-        <div className="container p-3 grid">
-            <section>
-                <h3>Events</h3>
-                <div className="vflex gap-2">
-                    {events.length === 0 ? (
-                        <p>No events yet.</p>
-                    ) : (
-                        <div className="vflex gap-2">
-                            {events.map((event) => (
+        <Container className="p-3">
+            <Grid cols={2} gap="lg">
+                <Section>
+                    <Heading level={3}>Events</Heading>
+                    <Stack gap="sm">
+                        {events.length === 0 ? (
+                            <EmptyState size="sm" title="No events yet." />
+                        ) : (
+                            events.map((event) => (
                                 <EventListItem
                                     key={event.id}
                                     event={event}
                                     isAuthenticated={hasSession}
                                     isMinimal={!hasSession}
                                 />
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </section>
+                            ))
+                        )}
+                    </Stack>
+                </Section>
 
-            <section>
-                <h3>Groups</h3>
-                <div className="vflex gap-2">
-                    {groups.length === 0 ? (
-                        <p>No groups yet.</p>
-                    ) : (
-                        <div className="vflex gap-2">
-                            {groups.map((group) => (
+                <Section>
+                    <Heading level={3}>Groups</Heading>
+                    <Stack gap="sm">
+                        {groups.length === 0 ? (
+                            <EmptyState size="sm" title="No groups yet." />
+                        ) : (
+                            groups.map((group) => (
                                 <GroupListItem
                                     key={group.id}
                                     group={group}
                                     isAuthenticated={hasSession}
                                     isMinimal={!hasSession}
                                 />
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </section>
-        </div>
+                            ))
+                        )}
+                    </Stack>
+                </Section>
+            </Grid>
+        </Container>
     );
 }
 
