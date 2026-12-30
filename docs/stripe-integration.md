@@ -91,9 +91,9 @@ sequenceDiagram
     Nginx->>Server: Forward (Authorization: Bearer JWT + x-csrf-token)
     Server->>DB: Load event (price_minor, currency, is_paid)
     Server->>DB: Resolve user_profile.id & user_account.id -> stripe_customers
-    Server->>DB: BEGIN; acquire per-user/event pg_advisory_xact_lock
+    Server->>DB: BEGIN and acquire per-user/event pg_advisory_xact_lock
     Server->>DB: Reject 409 if caller is organiser or already has status='succeeded'
-    Server->>DB: Reuse active pending/failed row OR insert payments (status='pending', client_ref UUID); COMMIT
+    Server->>DB: Reuse active pending/failed row OR insert payments (status='pending', client_ref UUID), then COMMIT
     Server->>Stripe: checkout.sessions.create (idempotencyKey=client_ref, card-only, server price, client_reference_id, payment_intent_data.metadata)
     Stripe-->>Server: session.id, session.url
     Server->>DB: Update payments SET stripe_checkout_session_id = session.id, stripe_checkout_session_expires_at = session.expires_at
