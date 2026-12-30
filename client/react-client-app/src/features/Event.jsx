@@ -79,6 +79,16 @@ function Event() {
         e.preventDefault();
         setMessage({ text: "", state: MESSAGE_STATE.IDLE });
 
+        let priceMinor = 0;
+        if (formData.isPaid) {
+            const parsedMajor = Number(formData.priceMajor);
+            priceMinor = Math.round(parsedMajor * getStripeCurrencyMultiplier(formData.currency));
+            if (!Number.isFinite(parsedMajor) || parsedMajor <= 0 || !Number.isFinite(priceMinor) || priceMinor <= 0) {
+                setMessage({ text: "Please enter a valid positive ticket price.", state: MESSAGE_STATE.CLIENT_ERROR });
+                return;
+            }
+        }
+
         const result = await createEvent({
             title: formData.title,
             description: formData.description,
@@ -86,7 +96,7 @@ function Event() {
             startAt: formData.startAt,
             endAt: formData.endAt,
             isPaid: formData.isPaid,
-            priceMinor: formData.isPaid ? Math.round(Number(formData.priceMajor) * getStripeCurrencyMultiplier(formData.currency)) : 0,
+            priceMinor,
             currency: formData.currency,
             isBroadcast: formData.isBroadcast,
             broadcastType: formData.broadcastType,
@@ -110,6 +120,16 @@ function Event() {
         e.preventDefault();
         setMessage({ text: "", state: MESSAGE_STATE.IDLE });
 
+        let priceMinor = 0;
+        if (formData.isPaid) {
+            const parsedMajor = Number(formData.priceMajor);
+            priceMinor = Math.round(parsedMajor * getStripeCurrencyMultiplier(formData.currency));
+            if (!Number.isFinite(parsedMajor) || parsedMajor <= 0 || !Number.isFinite(priceMinor) || priceMinor <= 0) {
+                setMessage({ text: "Please enter a valid positive ticket price.", state: MESSAGE_STATE.CLIENT_ERROR });
+                return;
+            }
+        }
+
         const result = await updateEvent(selectedEvent.id, {
             title: formData.title,
             description: formData.description,
@@ -117,7 +137,7 @@ function Event() {
             startAt: formData.startAt,
             endAt: formData.endAt,
             isPaid: formData.isPaid,
-            priceMinor: formData.isPaid ? Math.round(Number(formData.priceMajor) * getStripeCurrencyMultiplier(formData.currency)) : 0,
+            priceMinor,
             currency: formData.currency,
             isBroadcast: formData.isBroadcast,
             broadcastType: formData.broadcastType,
@@ -471,7 +491,7 @@ function Event() {
                                 {selectedEvent.isPaid && selectedEvent.priceMinor > 0 && (
                                     <Text><strong>Price:</strong> {formatStripeAmount(selectedEvent.priceMinor, { currency: selectedEvent.currency?.toUpperCase() || "USD" })}</Text>
                                 )}
-                                {selectedEvent.canViewLocation && (
+                                {(!selectedEvent.isPaid || selectedEvent.canViewLocation === true) && (
                                     <Text><strong>Online Location:</strong> {selectedEvent.onlineLocation || "N/A"}</Text>
                                 )}
                                 <Text><strong>Start:</strong> {formatDateTime(selectedEvent.startAt)}</Text>

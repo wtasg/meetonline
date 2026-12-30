@@ -66,9 +66,13 @@ function PaymentReturn({ cancelled = false }) {
                 ? "Checking the payment status with the server…"
                 : payment?.status === "succeeded"
                     ? "Your payment is confirmed. Event access is now available."
-                    : payment
-                        ? `Payment status: ${payment.status}.`
-                        : "Payment status could not be verified.");
+                    : payment?.status === "refunded"
+                        ? "This payment has been refunded."
+                        : payment?.status === "expired"
+                            ? "This checkout session expired. You can start a new checkout from the event page."
+                            : payment
+                                ? `Payment status: ${payment.status}.`
+                                : "Payment status could not be verified.");
 
     return (
         <Container className="p-3">

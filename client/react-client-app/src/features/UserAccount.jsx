@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Alert, AlertDescription, Card, CardContent, CardHeader, CardTitle, Container, Label, Stack, Text } from "@wtasnorg/ui";
-import { InvoiceList, getStripeCurrencyMultiplier } from "@wtasnorg/ui/billing";
+import { InvoiceList, formatStripeAmount, getStripeCurrencyMultiplier } from "@wtasnorg/ui/billing";
 import { fetchUserAccount } from "../actions/userAccountActions.js";
 import { fetchPaymentHistory } from "../actions/paymentActions.js";
 import { ConnectedAccounts } from "./ConnectedAccounts";
@@ -37,7 +37,11 @@ function UserAccount() {
             amount: Number(payment.amountMinor || 0) / getStripeCurrencyMultiplier(currency),
             currency,
             status,
-            description: payment.status === "refunded" ? "Refunded" : `Payment status: ${payment.status}`,
+            description: payment.status === "refunded"
+                ? "Refunded"
+                : payment.status === "succeeded" && Number(payment.amountRefundedMinor) > 0
+                    ? `Partially refunded (${formatStripeAmount(payment.amountRefundedMinor, { currency })})`
+                    : `Payment status: ${payment.status}`,
         };
     });
 

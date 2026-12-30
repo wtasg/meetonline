@@ -34,7 +34,16 @@ function EventDetail({ eventId }) {
         if (!result.ok || !result.checkoutUrl) {
             throw new Error(result.message || "Could not start secure checkout.");
         }
-        window.location.assign(result.checkoutUrl);
+        let parsedUrl;
+        try {
+            parsedUrl = new URL(result.checkoutUrl);
+        } catch {
+            throw new Error("Received an invalid checkout URL.");
+        }
+        if (parsedUrl.protocol !== "https:") {
+            throw new Error("Checkout redirect must use HTTPS.");
+        }
+        window.location.assign(parsedUrl.toString());
     }
 
     if (loading) {
