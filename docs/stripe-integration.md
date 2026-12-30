@@ -5,15 +5,16 @@
 ## 1. Goals & MVP Scope
 
 ### In scope (MVP)
-- One-time payments via **Stripe Checkout (hosted)** for paid online events (`event.is_paid = true`).
-- Server-side price authority (integer smallest currency unit, `price_cents` + ISO `currency`).
-- Idempotent webhook handling with raw-body HMAC signature verification.
-- Entitlement gating: `event.online_location` is hidden from unpaid non-organisers when `event.is_paid = true`.
+- One-time payments via **Stripe Checkout (hosted, card-only)** for paid online events (`event.is_paid = true`).
+- Server-side price authority using integer smallest currency unit (`price_minor` / `amount_minor` + ISO-4217 lowercase `currency`).
+- Idempotent webhook handling with raw-body HMAC signature verification and retry-safe error semantics.
+- **Centralized entitlement gating:** `onlineLocation` is omitted by `EventModel.toClient({ canViewLocation })` across **all** event-returning endpoints (`GET /event/:id`, `GET /events`, `GET /new_events`, `GET /user_new_events`, and `GET /search`) unless the caller is the organiser or has a `succeeded` payment.
 - User payment history and status lookup (owner-only).
-- In-app notifications via existing `user_notifications` table.
+- In-app notifications via `user_notifications` (extending `user_notifications_type_check` in #418).
 - Feature flag (`STRIPE_ENABLED`) defaulting to `false` so deployments remain safe without keys.
 
 ### Out of scope (future phases)
+- Delayed / asynchronous payment methods (if enabled later, handle `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`).
 - Recurring subscriptions / memberships.
 - Organiser payouts / marketplace splits (Stripe Connect).
 - Tax calculation (Stripe Tax), coupons/promo codes, and multi-quantity ticketing.
@@ -23,14 +24,28 @@
 
 ## 2. Pricing, Currency & Lifecycle Policies
 
+### Supported currencies (MVP allowlist)
+All amounts are stored as **integers in the currency's smallest unit** (`price_minor` / `amount_minor`, avoiding `*_cents` so future zero-decimal currencies such as JPY stay accurate). DB enforces `currency ~ '^[a-z]{3}$'`.
+
+| Currency | Smallest unit | Min (`price_minor`) | Max (`price_minor`) |
+|---|---|---|---|
+| `usd` (default) | cent | `50` ($0.50) | `10000000` ($100,000.00) |
+| `eur` | cent | `50` (€0.50) | `10000000` (€100,000.00) |
+| `gbp` | penny | `30` (£0.30) | `10000000` (£100,000.00) |
+| `inr` | paisa | `5000` (₹50.00) | `100000000` (₹1,000,000.00) |
+
+### Lifecycle rules
+
 | Policy | Rule |
 |---|---|
-| Storage format | Integer smallest currency unit (`price_cents >= 0`), ISO-4217 lowercase 3-letter `currency` (default `'usd'`). |
-| Paid event constraint | When `is_paid = true`, `price_cents` must be `> 0` and meet Stripe minimum for currency (e.g., `50` cents for USD). |
-| Free event | When `is_paid = false`, `price_cents = 0`; no Checkout required and `online_location` behaves as today. |
-| Refunds | Organiser or admin triggers refund via Stripe Dashboard (MVP) or future API; `charge.refunded` webhook transitions payment to `refunded` and revokes event access. |
-| Failed / abandoned Checkout | `checkout.session.expired` → `expired`; `payment_intent.payment_failed` → `failed`. User may start a new Checkout session. |
-| Event edits after purchases | Changing `price_cents` affects only **new** Checkout sessions; existing `payments` retain their immutable `amount_cents` / `currency` snapshot. |
+| Paid event constraint | When `is_paid = true`, `price_minor` must satisfy the currency's min/max bounds. |
+| Free event | When `is_paid = false`, `price_minor = 0`; no Checkout required and `onlineLocation` is returned per normal auth rules. |
+| Free → Paid transition | Existing `interested` / RSVP entries remain recorded, but unpaid non-organisers immediately lose access to `onlineLocation` until they complete Checkout. |
+| Paid → Free transition | Existing `payments` rows are preserved immutably for history/audit; access opens to all authenticated users. **No automatic refunds** are triggered (organisers handle refunds manually via Stripe). |
+| Event price edits after purchases | Changing `price_minor` affects only **new** Checkout sessions; existing `payments` retain their immutable `amount_minor` / `currency` snapshot. |
+| Refunds (full vs partial) | `payments` tracks `amount_refunded_minor`. **Full refund** (`amount_refunded_minor >= amount_minor`) transitions status to `refunded` and revokes event access. **Partial refund** updates `amount_refunded_minor` but keeps status `succeeded` and retains access. |
+| Failed / abandoned Checkout | **Retry-in-session is allowed** for card Checkout: `payment_intent.payment_failed` transitions `pending` → `failed`, and a subsequent card retry in the same session can transition `failed` → `succeeded` (or `failed` → `expired` on timeout). A new Checkout attempt creates a new `payments` row. |
+| Async / unpaid `completed` | MVP restricts Checkout to `payment_method_types: ['card']`. Webhook handler still checks `session.payment_status === 'paid'` before transitioning to `succeeded`. |
 
 ---
 
@@ -38,17 +53,19 @@
 
 ```mermaid
 stateDiagram-v2
-    [*] --> pending : Checkout session created
-    pending --> succeeded : checkout.session.completed
+    [*] --> pending : Payment row inserted (pre-Stripe)
+    pending --> succeeded : checkout.session.completed (payment_status='paid')
     pending --> failed : payment_intent.payment_failed
     pending --> expired : checkout.session.expired
-    succeeded --> refunded : charge.refunded
-    failed --> [*]
+    failed --> succeeded : Retry succeeds in same session
+    failed --> expired : Session expires after failure
+    succeeded --> refunded : charge.refunded (full refund only)
     expired --> [*]
     refunded --> [*]
 ```
 
-Transitions are **monotonic** and driven **solely by verified Stripe webhooks** (never by client redirect query params).
+- All webhook transitions check the **current** `payments.status` inside the DB transaction (`SELECT ... FOR UPDATE`), so duplicate or out-of-order deliveries can **never regress** state (e.g., `succeeded` → `failed` or `refunded` → `succeeded` are ignored).
+- State transitions are driven **solely by verified Stripe webhooks** — never by client redirect query params.
 
 ---
 
@@ -67,58 +84,103 @@ sequenceDiagram
 
     User->>Client: Click "Pay & Join" (StripeCheckoutButton)
     Client->>Nginx: POST /api/payments/checkout-session { eventId }
-    Nginx->>Server: Forward (auth cookie + CSRF token)
-    Server->>DB: Load event (price_cents, currency, is_paid)
-    Server->>DB: Get/create stripe_customers mapping
-    Server->>Stripe: checkout.sessions.create (server price)
+    Nginx->>Server: Forward (Authorization: Bearer JWT + x-csrf-token)
+    Server->>DB: Load event (price_minor, currency, is_paid)
+    Server->>DB: Resolve user_profile.id & user_account.id -> stripe_customers
+    Server->>DB: Insert payments (status='pending', client_ref UUID) BEFORE Stripe call
+    Server->>Stripe: checkout.sessions.create (card-only, server price, metadata)
     Stripe-->>Server: session.id, session.url
-    Server->>DB: Insert payments (status='pending')
+    Server->>DB: Update payments SET stripe_checkout_session_id = session.id
     Server-->>Client: { checkoutUrl, sessionId }
     Client->>Stripe: Redirect to hosted Checkout
     User->>Stripe: Complete payment
     Stripe->>Nginx: POST /api/webhooks/stripe (raw body + Stripe-Signature)
-    Nginx->>Server: Forward raw body (dedicated rate-limit zone)
+    Nginx->>Server: rewrite /api/... -> /webhooks/stripe (dedicated rate-limit zone)
     Server->>Server: Verify HMAC via stripe.webhooks.constructEvent
-    Server->>DB: Record stripe_webhook_events.event_id (idempotency)
-    Server->>DB: Update payments.status = 'succeeded'
-    Server->>DB: Insert user_notifications entry
-    Server-->>Stripe: 200 OK
+    Server->>DB: BEGIN: INSERT stripe_webhook_events ON CONFLICT DO NOTHING RETURNING event_id
+    alt Duplicate event
+        Server-->>Stripe: 200 OK (no-op)
+    else New event
+        Server->>DB: Lock payments row & apply valid state transition
+        Server->>DB: Insert user_notifications (payment_succeeded / failed / refunded)
+        Server->>DB: Mark webhook event processed & COMMIT
+        Server-->>Stripe: 200 OK
+    end
+    Note over Server,Stripe: On missing session or DB error -> ROLLBACK & return 500 so Stripe retries
     Stripe-->>Client: Redirect /payments/success?session_id=...
-    Client->>Server: GET /api/payments/status/:sessionId (poll)
-    Server->>DB: Verify ownership & return status
+    Client->>Server: GET /api/payments/status/:sessionId (Bearer JWT, poll)
+    Server->>DB: Verify ownership (user_profile_id) & return status
     Server-->>Client: { status: 'succeeded' }
 ```
 
 ### Key Middleware & Proxy Requirements
 1. **`server/node-server-app/src/server.js`**
-   - Mount `POST /webhooks/stripe` with `express.raw({ type: "application/json" })` **before** global `app.use(express.json())`.
+   - Mount `app.use("/webhooks/stripe", express.raw({ type: "application/json" }))` **immediately before** global `app.use(express.json())`. Express skips `express.json()` once a body parser has run, so `helmet`, CORS, `compression`, and `morgan` all still apply.
    - Add `"/webhooks/stripe"` to `csrfExemptRoutes` (authenticated strictly via `Stripe-Signature`).
+   - Register the `POST /webhooks/stripe` handler in the normal handlers section.
 2. **`proxy/nginx.conf`**
-   - Add a dedicated location for `/api/webhooks/stripe` with generous rate-limit burst so Stripe retry bursts are not dropped with `429`.
+   - Public webhook URL: **`POST /api/webhooks/stripe`** → internal Node route: **`POST /webhooks/stripe`**.
+   - Add a dedicated regex location (overriding the general `location /api/` rate limit) with `rewrite ^/api(/.*)$ $1 break;` (matching the auth location pattern) and generous burst headroom so Stripe retries are not dropped with `429`.
 3. **Reuse existing infrastructure**
    - DB queries wrapped with `opossum` circuit breaker (`src/database/query.js`).
-   - User-facing payment endpoints protected by `hybridAuthMiddleware`, `doubleCsrfProtection`, and `apiRateLimiter`.
+   - User-facing payment endpoints protected by `hybridAuthMiddleware` (**strictly `Authorization: Bearer <JWT>`**), `doubleCsrfProtection`, and `apiRateLimiter`.
    - Frontend reuses `@wtasnorg/ui` billing exports: `StripeCheckoutButton`, `CheckoutSummary`, `PaymentStatusAlert`, `InvoiceList`, `formatStripeAmount`, `formatCurrency`.
 
 ---
 
 ## 5. Planned Data Model (Phase 2 — #418)
 
-- **`event` (alter):** add `price_cents integer not null default 0`, `currency varchar(3) not null default 'usd'`, optional `stripe_product_id`, `stripe_price_id`, check `(not is_paid or price_cents > 0)`.
-- **`stripe_customers`:** `user_id` (PK/FK → `user_account.id`), `stripe_customer_id` (unique), `created_at`.
-- **`payments`:** `id` (PK), `user_profile_id` (FK), `event_id` (FK), `stripe_checkout_session_id` (unique), `stripe_payment_intent_id`, `amount_cents`, `currency`, `status`, `created_at`, `modified_at`.
-- **`stripe_webhook_events`:** `event_id` (PK — Stripe event ID), `type`, `processed_at`.
+### ID mapping convention
+- `user_account.id` is the authentication identity → used as PK/FK in `stripe_customers.user_id`.
+- `user_profile.id` is the domain/social identity → used in `event.organiser_id` and `payments.user_profile_id`.
+- Always resolve `user_profile.id` from `req.user.userId` (`JOIN user_profile ON user_profile.user_id = user_account.id`) so the two IDs are never mixed.
+
+### Tables & constraints
+- **`event` (alter):**
+  - `price_minor integer not null default 0` (check `>= 0`)
+  - `currency varchar(3) not null default 'usd'` (check `currency ~ '^[a-z]{3}$'`)
+  - optional `stripe_product_id varchar(128)`, `stripe_price_id varchar(128)`
+  - check constraint: `not is_paid or price_minor > 0`
+- **`stripe_customers`:**
+  - `user_id bigint primary key references user_account(id)`
+  - `stripe_customer_id varchar(128) not null unique`
+  - `created_at timestamp not null default CURRENT_TIMESTAMP`
+- **`payments`:**
+  - `id bigserial primary key`
+  - `user_profile_id bigint not null references user_profile(id)`
+  - `event_id bigint not null references event(id)`
+  - `client_reference_id uuid not null unique` (created before calling Stripe to prevent webhook races)
+  - `stripe_checkout_session_id varchar(256) unique` (populated after `checkout.sessions.create`)
+  - `stripe_payment_intent_id varchar(256)`
+  - `amount_minor integer not null` (check `> 0`)
+  - `amount_refunded_minor integer not null default 0` (check `>= 0 and amount_refunded_minor <= amount_minor`)
+  - `currency varchar(3) not null` (check `currency ~ '^[a-z]{3}$'`)
+  - `status varchar(32) not null` (check `status in ('pending', 'succeeded', 'failed', 'expired', 'refunded')`)
+  - `created_at timestamp not null default CURRENT_TIMESTAMP`
+  - `modified_at timestamp not null default CURRENT_TIMESTAMP`
+  - Indexes: `(user_profile_id, created_at desc)` for history; `(event_id, user_profile_id, status)` for entitlement lookups
+  - Partial unique index: `unique (event_id, user_profile_id) where status = 'succeeded'` (prevents duplicate active entitlements)
+- **`stripe_webhook_events`:**
+  - `event_id varchar(256) primary key` (Stripe event ID)
+  - `type varchar(128) not null`
+  - `status varchar(32) not null default 'processing'` (check `status in ('processing', 'processed', 'failed')`)
+  - `attempts integer not null default 1`
+  - `last_error text`
+  - `received_at timestamp not null default CURRENT_TIMESTAMP`
+  - `processed_at timestamp`
+- **`user_notifications` (alter check constraint):**
+  - Extend `user_notifications_type_check` to include `'payment_succeeded'`, `'payment_failed'`, and `'payment_refunded'`. Update `notificationModel.js` / UI if notification types are enumerated.
 
 ---
 
 ## 6. Planned API Contracts (Phase 3 — #421)
 
-| Method & Path | Auth / CSRF | Purpose |
+| Method & Public Path (Internal) | Auth / CSRF | Purpose |
 |---|---|---|
-| `POST /payments/checkout-session` | JWT + CSRF | Create Checkout Session from DB price for `{ eventId }`; returns `{ sessionId, checkoutUrl }`. |
-| `GET /payments/status/:sessionId` | JWT (owner-only) | Return current payment status for the caller's session. |
-| `GET /payments/history` | JWT (owner-only) | Paginated list of caller's payment records. |
-| `POST /webhooks/stripe` | `Stripe-Signature` (CSRF-exempt, raw body) | Process `checkout.session.completed`, `checkout.session.expired`, `payment_intent.payment_failed`, `charge.refunded`. |
+| `POST /api/payments/checkout-session` (`/payments/checkout-session`) | Bearer JWT + CSRF | Create Checkout Session from DB price for `{ eventId }`; returns `{ sessionId, checkoutUrl }`. |
+| `GET /api/payments/status/:sessionId` (`/payments/status/:sessionId`) | Bearer JWT (owner-only) | Return current payment status for the caller's session. |
+| `GET /api/payments/history` (`/payments/history`) | Bearer JWT (owner-only) | Paginated list of caller's payment records. |
+| `POST /api/webhooks/stripe` (`/webhooks/stripe`) | `Stripe-Signature` (CSRF-exempt, raw body) | Process `checkout.session.completed`, `checkout.session.expired`, `payment_intent.payment_failed`, `charge.refunded`. |
 
 ---
 
@@ -126,22 +188,23 @@ sequenceDiagram
 
 | Threat | Risk | Mitigation |
 |---|---|---|
-| **Price tampering** (client sends amount/currency) | Critical | Client sends only `eventId`. Server reads `price_cents` and `currency` from PostgreSQL and passes them to Stripe. |
+| **Price tampering** (client sends amount/currency) | Critical | Client sends only `eventId`. Server reads `price_minor` and `currency` from PostgreSQL and validates against currency allowlist bounds. |
 | **Forged webhook / spoofed payment** | Critical | Verify `Stripe-Signature` using `stripe.webhooks.constructEvent(rawBody, sig, STRIPE_WEBHOOK_SECRET)`; reject invalid/missing signatures with `400`. |
-| **Webhook replay / duplicate delivery** | High | Insert `stripe_webhook_events.event_id` (primary key) inside a transaction; duplicates return `200 OK` without double-processing. |
+| **Webhook replay / duplicate / out-of-order delivery** | High | Claim event with `INSERT INTO stripe_webhook_events (...) ON CONFLICT (event_id) DO NOTHING RETURNING event_id` (no aborted transaction). Validate state transitions under `SELECT ... FOR UPDATE`. On handler error or unknown session ID, roll back and return `500` so Stripe retries (never return `200 OK` on partial failure). |
+| **Checkout → webhook race condition** | High | Insert `pending` `payments` row with `client_reference_id` **before** calling `checkout.sessions.create`. Webhook matches by `stripe_checkout_session_id` or `client_reference_id`; if missing, return `500` so Stripe retries. |
 | **Fake redirect (`?status=paid`)** | High | Return page always polls `GET /payments/status/:sessionId` backed by DB state updated only by verified webhooks. |
-| **`onlineLocation` leakage on paid events** | High | `eventHandler.js` omits `onlineLocation` unless caller is `organiser_id` or has a `succeeded` payment for `event_id`. |
-| **IDOR on payment status/history** | High | Scope all reads with `WHERE user_profile_id = $callerProfileId`; return `404` for non-owned records. |
-| **Secret / PCI data exposure** | Critical | Use hosted Checkout (no card PAN/CVV ever touches our server). Keep `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in gitignored `.env` only; never log secrets or full payloads. |
-| **Checkout spam / DoS** | Medium | Apply `apiRateLimiter` on `POST /payments/checkout-session`; give `/webhooks/stripe` a dedicated nginx zone so legitimate retries succeed. |
+| **`onlineLocation` leakage across endpoints** | High | Centralize gating in `EventModel.toClient({ canViewLocation })` with batched entitlement lookup across `GET /event/:id`, `GET /events`, `GET /new_events`, `GET /user_new_events`, and `GET /search`. Add tests specifically asserting `GET /search` omits `onlineLocation` for unpaid paid events. |
+| **IDOR on payment status/history** | High | Scope all reads with `WHERE user_profile_id = $callerProfileId`; return `404` for non-owned records. Keep `user_account.id` vs `user_profile.id` explicit. |
+| **Secret / PCI data exposure** | Critical | Use hosted Checkout (no card PAN/CVV touches our server). Keep `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in gitignored `.env` only; never log secrets or full payloads. |
+| **Checkout spam / DoS** | Medium | Apply `apiRateLimiter` on `POST /payments/checkout-session`; give `/api/webhooks/stripe` a dedicated nginx zone so legitimate retries succeed. |
 | **Partial failure / Stripe outage** | Medium | Wrap outbound Stripe API calls with timeouts and `opossum` circuit breaker; disable cleanly when `STRIPE_ENABLED=false`. |
 
 ---
 
 ## 8. Rollout & Verification Plan
 
-1. **#418 (DB):** Add schema, models, DB helpers, unit tests, pass `sql-lint.sh --execute`.
-2. **#421 (Server):** Install `stripe`, wire raw-body webhook before `express.json()`, implement endpoints & `onlineLocation` gating, add Jest tests.
+1. **#418 (DB):** Add schema, constraints, indexes, models, DB helpers, unit tests, pass `sql-lint.sh --execute`.
+2. **#421 (Server):** Install `stripe`, wire `app.use("/webhooks/stripe", express.raw(...))` before `express.json()`, implement endpoints, idempotent transactional webhooks, centralized `onlineLocation` gating, and Jest tests (including `GET /search` non-leakage).
 3. **#419 (Client):** Wire `@wtasnorg/ui` billing components, pricing fields in `Event.jsx`, return routes, and payment history in `UserAccount.jsx`.
 4. **#417 (QA/Security):** Full unit tests + Stripe test-mode E2E using Stripe CLI (`stripe listen --forward-to`).
-5. **#420 (Ops):** Env templates, startup validation, `proxy/nginx.conf`, test-mode → live-mode rollout runbook.
+5. **#420 (Ops):** Env templates, startup validation, `proxy/nginx.conf` regex rewrite, test-mode → live-mode rollout runbook.
