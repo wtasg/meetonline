@@ -44,8 +44,10 @@ All amounts are stored as **integers in the currency's smallest unit** (`price_m
 | Paid → Free transition | Existing `payments` rows are preserved immutably for history/audit; access opens to all authenticated users. **No automatic refunds** are triggered (organisers handle refunds manually via Stripe). |
 | Event price edits after purchases | Changing `price_minor` affects only **new** Checkout sessions; existing `payments` retain their immutable `amount_minor` / `currency` snapshot. |
 | Refunds (full vs partial) | `payments` tracks monotonic cumulative `amount_refunded_minor = GREATEST(amount_refunded_minor, $incoming)`. **Full refund** (`GREATEST(...) >= amount_minor`) transitions status to `refunded` and revokes event access. **Partial refund** updates `amount_refunded_minor` only, keeping status `succeeded` and retaining access. |
-| Failed / abandoned Checkout | **Retry-in-session is allowed** for card Checkout: `payment_intent.payment_failed` transitions `pending` → `failed`, and a subsequent card retry in the same session can transition `failed` → `succeeded` (or `failed` → `expired` on timeout). A new Checkout attempt creates a new `payments` row only after prior attempts are `failed`/`expired`/`refunded`. |
+| Failed / abandoned Checkout | **Retry-in-session is allowed** for card Checkout: `payment_intent.payment_failed` transitions `pending` → `failed`, and a subsequent card retry in the same session can transition `failed` → `succeeded` (or `failed` → `expired` on timeout). A failed but still-unexpired Checkout session remains reusable; do not create another session until the existing session expires. A new row is created only after the prior session is expired or the prior payment was refunded. |
 | Async / unpaid `completed` | MVP restricts Checkout to `payment_method_types: ['card']`. Webhook handler still checks `session.payment_status === 'paid'` before transitioning to `succeeded`. |
+
+When a full refund arrives before the completion webhook, the verified refund is authoritative: transition `pending` or `failed` directly to `refunded`. A later completion event must preserve `refunded`. For a partial refund received first, record the cumulative refund amount and keep the current nonterminal status; completion can set `succeeded` only if the recorded cumulative refund is still less than the payment amount.
 
 ---
 
@@ -57,14 +59,16 @@ stateDiagram-v2
     pending --> succeeded : checkout.session.completed (payment_status='paid')
     pending --> failed : payment_intent.payment_failed
     pending --> expired : checkout.session.expired
+    pending --> refunded : Full charge.refunded arrives first
     failed --> succeeded : Retry succeeds in same session
     failed --> expired : Session expires after failure
+    failed --> refunded : Full charge.refunded arrives first
     succeeded --> refunded : charge.refunded (full refund only)
     expired --> [*]
     refunded --> [*]
 ```
 
-- All webhook transitions check the **current** `payments.status` inside the DB transaction (`SELECT ... FOR UPDATE`), so duplicate or out-of-order deliveries can **never regress** state (e.g., `succeeded` → `failed` or `refunded` → `succeeded` are ignored).
+- All webhook transitions check the **current** `payments.status` inside the DB transaction (`SELECT ... FOR UPDATE`). The refund amount is monotonic, and a full refund can move `pending` or `failed` directly to `refunded`; duplicate or out-of-order deliveries can never change `refunded` back to `succeeded` or `failed`. Emit a payment notification only when the transaction actually applies a state transition, so a late completion event cannot notify success after a full refund was already recorded.
 - State transitions are driven **solely by verified Stripe webhooks** — never by client redirect query params.
 
 ---
@@ -87,11 +91,12 @@ sequenceDiagram
     Nginx->>Server: Forward (Authorization: Bearer JWT + x-csrf-token)
     Server->>DB: Load event (price_minor, currency, is_paid)
     Server->>DB: Resolve user_profile.id & user_account.id -> stripe_customers
+    Server->>DB: BEGIN; acquire per-user/event pg_advisory_xact_lock
     Server->>DB: Reject 409 if caller is organiser or already has status='succeeded'
-    Server->>DB: Reuse unexpired pending row OR insert payments (status='pending', client_ref UUID) BEFORE Stripe call
+    Server->>DB: Reuse active pending/failed row OR insert payments (status='pending', client_ref UUID); COMMIT
     Server->>Stripe: checkout.sessions.create (idempotencyKey=client_ref, card-only, server price, client_reference_id, payment_intent_data.metadata)
     Stripe-->>Server: session.id, session.url
-    Server->>DB: Update payments SET stripe_checkout_session_id = session.id
+    Server->>DB: Update payments SET stripe_checkout_session_id = session.id, stripe_checkout_session_expires_at = session.expires_at
     Server-->>Client: { checkoutUrl, sessionId }
     Client->>Stripe: Redirect to hosted Checkout
     User->>Stripe: Complete payment
@@ -103,7 +108,7 @@ sequenceDiagram
         Server-->>Stripe: 200 OK (no-op)
     else New event
         Server->>DB: Lock payments row & apply valid monotonic transition
-        Server->>DB: Insert user_notifications (payment_succeeded / failed / refunded)
+        Server->>DB: Insert notification only if payment state changed
         Server->>DB: COMMIT
         Server-->>Stripe: 200 OK
     end
@@ -152,6 +157,7 @@ sequenceDiagram
   - `event_id bigint not null references event(id)`
   - `client_reference_id uuid not null unique` (created before calling Stripe to prevent webhook races)
   - `stripe_checkout_session_id varchar(256) unique` (populated after `checkout.sessions.create`)
+  - `stripe_checkout_session_expires_at timestamptz` (persist `session.expires_at` so stale pending attempts can be retired before creating a new one)
   - `stripe_payment_intent_id varchar(256)`
   - `amount_minor integer not null` (check `> 0`)
   - `amount_refunded_minor integer not null default 0` (check `>= 0 and amount_refunded_minor <= amount_minor`)
@@ -180,13 +186,15 @@ sequenceDiagram
 | `POST /api/webhooks/stripe` (`/webhooks/stripe`) | `Stripe-Signature` (CSRF-exempt, raw body) | Process `checkout.session.completed`, `checkout.session.expired`, `payment_intent.payment_failed`, `charge.refunded` using event-specific correlation below. |
 
 ### Webhook Correlation Rules
+Checkout creation is serialized per `(user_profile_id, event_id)` with a PostgreSQL transaction-scoped advisory lock around the succeeded-entitlement check and active-row find-or-create. Every concurrent request then reuses the same pending or failed-but-unexpired row and its `client_reference_id`; a row whose persisted Checkout `expires_at` has passed is marked expired before a new row is created. Reusing a failed-but-unexpired session preserves its in-session retry path and avoids two payable sessions for one event. The Stripe call uses that stable `client_reference_id` as its `idempotencyKey`, so overlapping or retried Stripe calls return the same Checkout Session.
+
 When calling `stripe.checkout.sessions.create`, always set both `client_reference_id` **and** `payment_intent_data.metadata.client_reference_id` (plus `payment_id`) so correlation exists immediately before any PaymentIntent failure can arrive:
 
 | Webhook event | Primary lookup | Fallback lookup | Side effect |
 |---|---|---|---|
 | `checkout.session.completed` / `checkout.session.expired` | `stripe_checkout_session_id` (`session.id`) | `session.client_reference_id` | Persist `stripe_payment_intent_id` when present |
 | `payment_intent.payment_failed` | `stripe_payment_intent_id` (`pi.id`) | `pi.metadata.client_reference_id` | Persist `stripe_payment_intent_id` (`pi.id`) |
-| `charge.refunded` | `stripe_payment_intent_id` (`charge.payment_intent`) | Retrieve `stripe.paymentIntents.retrieve(charge.payment_intent)` and match `pi.metadata.client_reference_id` | Persist `stripe_payment_intent_id` if missing; set `amount_refunded_minor = GREATEST(amount_refunded_minor, $incoming)`; transition to `refunded` only when that monotonic value `>= amount_minor` |
+| `charge.refunded` | `stripe_payment_intent_id` (`charge.payment_intent`) | Retrieve `stripe.paymentIntents.retrieve(charge.payment_intent)` and match `pi.metadata.client_reference_id` | Persist `stripe_payment_intent_id` if missing; set `amount_refunded_minor = GREATEST(amount_refunded_minor, $incoming)`; transition pending/failed/succeeded to `refunded` when that monotonic value `>= amount_minor` |
 
 ---
 
@@ -196,8 +204,8 @@ When calling `stripe.checkout.sessions.create`, always set both `client_referenc
 |---|---|---|
 | **Price tampering** (client sends amount/currency) | Critical | Client sends only `eventId`. Server reads `price_minor` and `currency` from PostgreSQL and validates against currency allowlist bounds. |
 | **Forged webhook / spoofed payment** | Critical | Verify `Stripe-Signature` using `stripe.webhooks.constructEvent(rawBody, sig, STRIPE_WEBHOOK_SECRET)`; reject invalid/missing signatures with `400`. |
-| **Webhook replay / duplicate / out-of-order delivery** | High | Atomic single-transaction model: claim `event_id` with `INSERT INTO stripe_webhook_events (event_id, type) VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING RETURNING event_id`. Validate transitions under `SELECT ... FOR UPDATE` and keep `amount_refunded_minor` monotonic with `GREATEST(...)`. On any error or missing payment row, `ROLLBACK` (releasing the claim), log externally, and return `500` so Stripe retries. |
-| **Checkout → webhook race & duplicate charges** | High | Return `409 Conflict` if caller is organiser or already has a `succeeded` entitlement. Reuse any unexpired `pending` row (passing `idempotencyKey: client_reference_id` to Stripe). Insert new `pending` row with `client_reference_id` **before** calling `checkout.sessions.create` and propagate it to both Session and `payment_intent_data.metadata`. |
+| **Webhook replay / duplicate / out-of-order delivery** | High | Atomic single-transaction model: claim `event_id` with `INSERT INTO stripe_webhook_events (event_id, type) VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING RETURNING event_id`. Validate transitions under `SELECT ... FOR UPDATE`, keep `amount_refunded_minor` monotonic with `GREATEST(...)`, and let a full refund move pending/failed directly to refunded. On any error or missing payment row, `ROLLBACK` (releasing the claim), log externally, and return `500` so Stripe retries. |
+| **Checkout → webhook race & duplicate charges** | High | Return `409 Conflict` if caller is organiser or already has a `succeeded` entitlement. Serialize active-row find-or-create under a per-user/event advisory lock, reusing pending or failed-but-unexpired sessions; persist the Checkout session expiry and pass the row's stable `client_reference_id` as Stripe's `idempotencyKey`. Propagate it to both Session and `payment_intent_data.metadata`. |
 | **Fake redirect (`?status=paid`)** | High | Return page always polls `GET /payments/status/:sessionId` backed by DB state updated only by verified webhooks. |
 | **`onlineLocation` leakage across endpoints** | High | Centralize gating in `EventModel.toClient({ canViewLocation })` with batched entitlement lookup across `GET /event/:id`, `GET /events`, `GET /new_events`, `GET /user_new_events`, and `GET /search`. Add tests specifically asserting `GET /search` omits `onlineLocation` for unpaid paid events. |
 | **IDOR on payment status/history** | High | Scope all reads with `WHERE user_profile_id = $callerProfileId`; return `404` for non-owned records. Keep `user_account.id` vs `user_profile.id` explicit. |
