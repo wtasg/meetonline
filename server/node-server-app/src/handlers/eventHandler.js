@@ -220,10 +220,19 @@ async function eventsGET(req, res) {
             orderKey,
             orderBy,
         });
+        const entitledIds = await getSucceededEventIdsForUser(
+            events.map((event) => event.id),
+            userProfile.id
+        );
 
         return res.status(200).json({
             ok: true,
-            events: events.map(e => e.toClient({ canViewLocation: true })),
+            events: events.map((event) => event.toClient({
+                canViewLocation: Boolean(
+                    String(event.organiserId) === String(userProfile.id) ||
+                    entitledIds.has(String(event.id))
+                ),
+            })),
             message: "Success."
         });
     } catch (err) {

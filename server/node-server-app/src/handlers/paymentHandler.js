@@ -51,7 +51,8 @@ async function getOrCreateStripeCustomer(accountId) {
 }
 
 async function reserveOrReuseCheckout(userProfileId, event) {
-    while (true) {
+    const maxAttempts = 3;
+    for (let attemptNumber = 0; attemptNumber < maxAttempts; attemptNumber += 1) {
         const attempt = await reserveCheckoutPayment({
             userProfileId,
             eventId: event.id,
@@ -69,6 +70,7 @@ async function reserveOrReuseCheckout(userProfileId, event) {
 
         await markCheckoutAttemptExpired(attempt.payment.id);
     }
+    throw new Error("Checkout Session could not be refreshed after multiple attempts.");
 }
 
 async function checkoutSessionPOST(req, res) {
@@ -153,6 +155,9 @@ async function checkoutSessionPOST(req, res) {
             { idempotencyKey: reserved.payment.clientReferenceId }
         ));
 
+        if (!session?.id || typeof session.url !== "string" || !session.url) {
+            throw new Error("Stripe returned a Checkout Session without an ID or URL.");
+        }
         const attached = await attachCheckoutSession(
             reserved.payment.id,
             session.id,
@@ -168,12 +173,16 @@ async function checkoutSessionPOST(req, res) {
 }
 
 async function paymentStatusGET(req, res) {
+    const sessionId = req.params?.sessionId;
+    if (typeof sessionId !== "string" || !sessionId.trim()) {
+        return res.status(400).json({ ok: false, message: "sessionId is required." });
+    }
     try {
         const profile = await getCallerProfile(req);
         if (!isUsableProfile(profile)) {
             return res.status(404).json({ ok: false, message: "Payment not found." });
         }
-        const payment = await getPaymentBySessionIdForUser(req.params.sessionId, profile.id);
+        const payment = await getPaymentBySessionIdForUser(sessionId, profile.id);
         if (!payment) {
             return res.status(404).json({ ok: false, message: "Payment not found." });
         }
@@ -266,7 +275,7 @@ async function notifyPaymentStateChange(client, before, after, stripeEventId) {
     if (!notification) throw new Error(`Failed to create notification for Stripe event ${stripeEventId}.`);
 }
 
-async function processStripeWebhookEvent(client, event, stripe) {
+async function processStripeWebhookEvent(client, event, refundClientReferenceId = null) {
     const claimed = await claimWebhookEvent(event.id, event.type, client);
     if (!claimed) return;
 
@@ -322,12 +331,8 @@ async function processStripeWebhookEvent(client, event, stripe) {
             ? object.payment_intent
             : object.payment_intent?.id ?? null;
         let payment = await findPaymentForWebhook(client, { paymentIntentId: chargePaymentIntentId });
-        let clientReferenceId = object.metadata?.client_reference_id ?? null;
-        if (!payment && chargePaymentIntentId) {
-            const paymentIntent = await withStripeCircuitBreaker(() =>
-                stripe.paymentIntents.retrieve(chargePaymentIntentId)
-            );
-            clientReferenceId = paymentIntent.metadata?.client_reference_id ?? clientReferenceId;
+        const clientReferenceId = refundClientReferenceId ?? object.metadata?.client_reference_id ?? null;
+        if (!payment && chargePaymentIntentId && clientReferenceId) {
             payment = await findPaymentForWebhook(client, {
                 paymentIntentId: chargePaymentIntentId,
                 clientReferenceId,
@@ -375,10 +380,34 @@ async function stripeWebhookPOST(req, res) {
     if (!pool) {
         return res.status(503).json({ ok: false, message: "Database is unavailable." });
     }
+
+    let refundClientReferenceId = null;
+    const charge = stripeEvent.type === "charge.refunded" ? stripeEvent.data?.object : null;
+    const paymentIntentId = typeof charge?.payment_intent === "string"
+        ? charge.payment_intent
+        : charge?.payment_intent?.id ?? null;
+    if (paymentIntentId) {
+        try {
+            const existingPayment = await pool.query(
+                "SELECT 1 FROM public.payments WHERE stripe_payment_intent_id = $1 LIMIT 1",
+                [paymentIntentId]
+            );
+            if (existingPayment.rowCount === 0) {
+                const paymentIntent = await withStripeCircuitBreaker(() =>
+                    stripe.paymentIntents.retrieve(paymentIntentId)
+                );
+                refundClientReferenceId = paymentIntent.metadata?.client_reference_id ?? null;
+            }
+        } catch (err) {
+            console.error("Stripe refund correlation lookup failed:", err?.message || err);
+            return res.status(500).json({ ok: false, message: "Webhook processing failed. Stripe should retry." });
+        }
+    }
+
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
-        await processStripeWebhookEvent(client, stripeEvent, stripe);
+        await processStripeWebhookEvent(client, stripeEvent, refundClientReferenceId);
         await client.query("COMMIT");
         return res.status(200).json({ received: true });
     } catch (err) {
