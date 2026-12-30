@@ -1,0 +1,59 @@
+@layer base {
+    body {
+        min-height: 100vh;
+        width: 100%;
+        background-color: var(--ui-background);
+        color: var(--ui-foreground);
+        font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    a {
+        color: inherit;
+    }
+}
+
+.header {
+    height: 3.5rem;
+    background-color: var(--ui-surface);
+    color: var(--ui-foreground);
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.vflex {
+    display: flex;
+    flex-direction: column;
+}
+
+.sb {
+    justify-content: space-between;
+}
+
+.vac {
+    align-items: center;
+}
+
+.hac {
+    justify-content: center;
+}
+
+.wrap {
+    flex-wrap: wrap;
+}
+
+.clickable {
+    cursor: pointer;
+}
+
+.nav-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+.form-checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+}
