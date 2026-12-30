@@ -666,8 +666,8 @@ alter table stripe_customers
 create table if not exists payments
 (
     id                                 bigserial,
-    user_profile_id                    bigint                              not null,
-    event_id                           bigint                              not null,
+    user_profile_id                    bigint,
+    event_id                           bigint,
     client_reference_id                uuid                                not null,
     stripe_checkout_session_id         varchar(256),
     stripe_checkout_session_expires_at timestamp,
@@ -702,13 +702,15 @@ alter table payments
     add constraint payments_stripe_checkout_session_id_key
         unique (stripe_checkout_session_id);
 
+-- Retention policy: preserve financial payment records after 90-day hard
+-- deletion of a user_profile or event by nulling the FK (anonymized record).
 alter table payments
     add constraint payments_user_profile_id_fk
-        foreign key (user_profile_id) references user_profile (id);
+        foreign key (user_profile_id) references user_profile (id) on delete set null;
 
 alter table payments
     add constraint payments_event_id_fk
-        foreign key (event_id) references event (id);
+        foreign key (event_id) references event (id) on delete set null;
 
 alter table payments
     add constraint payments_amount_minor_check
@@ -734,7 +736,7 @@ create index if not exists payments_event_user_status_index
 
 create unique index if not exists payments_succeeded_unique_index
     on payments (event_id, user_profile_id)
-    where status = 'succeeded';
+    where status = 'succeeded' AND event_id IS NOT NULL AND user_profile_id IS NOT NULL;
 -- PAYMENTS : END
 
 -- STRIPE WEBHOOK EVENTS : START
