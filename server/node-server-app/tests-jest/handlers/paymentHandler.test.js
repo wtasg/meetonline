@@ -182,6 +182,16 @@ describe("payment checkout handler", () => {
         expect(mockGetPaymentBySessionIdForUser).not.toHaveBeenCalled();
     });
 
+    it("returns 404 for a session that is not owned by the caller", async () => {
+        mockGetPaymentBySessionIdForUser.mockResolvedValue(null);
+        const res = responseRecorder();
+
+        await paymentStatusGET({ params: { sessionId: "cs_foreign" }, user: { userId: 12 } }, res);
+
+        expect(res.statusCode).toBe(404);
+        expect(mockGetPaymentBySessionIdForUser).toHaveBeenCalledWith("cs_foreign", 41);
+    });
+
     it("retrieves refund metadata before opening the webhook transaction", async () => {
         const order = [];
         const paymentRow = {
@@ -238,5 +248,171 @@ describe("payment checkout handler", () => {
 
         expect(res.statusCode).toBe(200);
         expect(order).toEqual(["preflight-db", "stripe-retrieve", "connect"]);
+    });
+
+    it("rejects an invalid webhook signature before opening a database connection", async () => {
+        mockConstructEvent.mockImplementation(() => { throw new Error("signature verification failed"); });
+        const res = responseRecorder();
+
+        await stripeWebhookPOST({ body: Buffer.from("{}"), headers: { "stripe-signature": "invalid" } }, res);
+
+        expect(res.statusCode).toBe(400);
+        expect(mockPool.connect).not.toHaveBeenCalled();
+    });
+
+    it("rejects a missing webhook signature before opening a database connection", async () => {
+        mockConstructEvent.mockImplementation(() => { throw new Error("signature header is missing"); });
+        const res = responseRecorder();
+
+        await stripeWebhookPOST({ body: Buffer.from("{}"), headers: {} }, res);
+
+        expect(res.statusCode).toBe(400);
+        expect(mockConstructEvent).toHaveBeenCalledWith(Buffer.from("{}"), undefined, "whsec_test");
+        expect(mockPool.connect).not.toHaveBeenCalled();
+    });
+
+    it("commits duplicate webhook IDs without reapplying payment updates", async () => {
+        mockClaimWebhookEvent.mockResolvedValue(false);
+        mockConstructEvent.mockReturnValue({
+            id: "evt_duplicate",
+            type: "checkout.session.completed",
+            data: { object: { id: "cs_1", client_reference_id: "ref-stable-71", payment_status: "paid" } },
+        });
+        const client = {
+            query: jest.fn().mockResolvedValue({ rowCount: 0, rows: [] }),
+            release: jest.fn(),
+        };
+        mockPool.connect.mockResolvedValue(client);
+        const res = responseRecorder();
+
+        await stripeWebhookPOST({ body: Buffer.from("{}"), headers: { "stripe-signature": "sig_test" } }, res);
+
+        expect(res.statusCode).toBe(200);
+        expect(client.query.mock.calls.map(([query]) => query)).toEqual(["BEGIN", "COMMIT"]);
+        expect(mockCreateNotification).not.toHaveBeenCalled();
+    });
+
+    it("applies a paid Checkout completion as a succeeded payment", async () => {
+        const paymentRow = {
+            id: 71,
+            user_profile_id: 41,
+            event_id: 8,
+            client_reference_id: "ref-stable-71",
+            stripe_checkout_session_id: "cs_1",
+            amount_minor: 2500,
+            amount_refunded_minor: 0,
+            currency: "usd",
+            status: "pending",
+            created_at: "2026-01-01T00:00:00Z",
+            modified_at: "2026-01-01T00:00:00Z",
+        };
+        const client = {
+            query: jest.fn(async (query, values) => {
+                if (query.includes("SELECT * FROM public.payments")) return { rowCount: 1, rows: [paymentRow] };
+                if (query.includes("UPDATE public.payments")) {
+                    expect(values[1]).toBe("succeeded");
+                    return { rowCount: 1, rows: [{ ...paymentRow, status: "succeeded", stripe_payment_intent_id: "pi_1" }] };
+                }
+                return { rowCount: 0, rows: [] };
+            }),
+            release: jest.fn(),
+        };
+        mockPool.connect.mockResolvedValue(client);
+        mockConstructEvent.mockReturnValue({
+            id: "evt_completed",
+            type: "checkout.session.completed",
+            data: {
+                object: {
+                    id: "cs_1",
+                    client_reference_id: "ref-stable-71",
+                    payment_intent: "pi_1",
+                    payment_status: "paid",
+                    amount_total: 2500,
+                    currency: "usd",
+                },
+            },
+        });
+        const res = responseRecorder();
+
+        await stripeWebhookPOST({ body: Buffer.from("{}"), headers: { "stripe-signature": "sig_test" } }, res);
+
+        expect(res.statusCode).toBe(200);
+        expect(mockCreateNotification).toHaveBeenCalledWith(expect.objectContaining({ type: "payment_succeeded" }), client);
+    });
+
+    it("applies a PaymentIntent failure as a failed payment", async () => {
+        const paymentRow = {
+            id: 71,
+            user_profile_id: 41,
+            event_id: 8,
+            client_reference_id: "ref-stable-71",
+            amount_minor: 2500,
+            amount_refunded_minor: 0,
+            currency: "usd",
+            status: "pending",
+            created_at: "2026-01-01T00:00:00Z",
+            modified_at: "2026-01-01T00:00:00Z",
+        };
+        const client = {
+            query: jest.fn(async (query, values) => {
+                if (query.includes("SELECT * FROM public.payments")) return { rowCount: 1, rows: [paymentRow] };
+                if (query.includes("UPDATE public.payments")) {
+                    expect(values[1]).toBe("failed");
+                    return { rowCount: 1, rows: [{ ...paymentRow, status: "failed", stripe_payment_intent_id: "pi_1" }] };
+                }
+                return { rowCount: 0, rows: [] };
+            }),
+            release: jest.fn(),
+        };
+        mockPool.connect.mockResolvedValue(client);
+        mockConstructEvent.mockReturnValue({
+            id: "evt_failed",
+            type: "payment_intent.payment_failed",
+            data: { object: { id: "pi_1", metadata: { client_reference_id: "ref-stable-71" } } },
+        });
+        const res = responseRecorder();
+
+        await stripeWebhookPOST({ body: Buffer.from("{}"), headers: { "stripe-signature": "sig_test" } }, res);
+
+        expect(res.statusCode).toBe(200);
+        expect(mockCreateNotification).toHaveBeenCalledWith(expect.objectContaining({ type: "payment_failed" }), client);
+    });
+
+    it("expires a pending payment when Stripe expires its Checkout Session", async () => {
+        const paymentRow = {
+            id: 71,
+            user_profile_id: 41,
+            event_id: 8,
+            client_reference_id: "ref-stable-71",
+            stripe_checkout_session_id: "cs_1",
+            amount_minor: 2500,
+            amount_refunded_minor: 0,
+            currency: "usd",
+            status: "pending",
+            created_at: "2026-01-01T00:00:00Z",
+            modified_at: "2026-01-01T00:00:00Z",
+        };
+        const client = {
+            query: jest.fn(async (query, values) => {
+                if (query.includes("SELECT * FROM public.payments")) return { rowCount: 1, rows: [paymentRow] };
+                if (query.includes("UPDATE public.payments")) {
+                    expect(values[1]).toBe("expired");
+                    return { rowCount: 1, rows: [{ ...paymentRow, status: "expired" }] };
+                }
+                return { rowCount: 0, rows: [] };
+            }),
+            release: jest.fn(),
+        };
+        mockPool.connect.mockResolvedValue(client);
+        mockConstructEvent.mockReturnValue({
+            id: "evt_expired",
+            type: "checkout.session.expired",
+            data: { object: { id: "cs_1", client_reference_id: "ref-stable-71" } },
+        });
+        const res = responseRecorder();
+
+        await stripeWebhookPOST({ body: Buffer.from("{}"), headers: { "stripe-signature": "sig_test" } }, res);
+
+        expect(res.statusCode).toBe(200);
     });
 });
