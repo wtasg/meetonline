@@ -336,3 +336,68 @@ record the cumulative amount and keep access; a full refund changes status to
 history, and entitlement after each refund. If a refund succeeded in Stripe but
 its webhook delivery failed, replay the event and reconcile the Stripe refund
 object with `amount_refunded_minor` before closing the incident.
+
+---
+
+## 10. QA and Security Checklist (#417)
+
+### Automated checks
+
+Run the repository test targets from the root:
+
+```sh
+./scripts/test.sh server --execute
+./scripts/test.sh client --execute
+```
+
+The Jest/Vitest coverage verifies that Checkout uses the event's server-side
+price, invalid or missing webhook signatures are rejected before DB access,
+duplicate webhook IDs do not repeat side effects, webhook state transitions
+are monotonic, refund correlation performs Stripe I/O before opening its DB
+transaction, payment routes enforce ownership, and event/search responses hide
+paid locations until entitlement. Client tests cover payment actions, polling
+the owner-scoped status endpoint, event gating, and account payment history.
+
+### Security review points
+
+- The browser sends only an event ID for Checkout. It never chooses the amount,
+  currency, payment status, or entitlement.
+- Payment status/history are read through the authenticated, owner-scoped
+  endpoints. Redirect query parameters never grant access.
+- Checkout uses Stripe-hosted card entry. The application does not receive or
+  store card numbers or security codes.
+- Never log API keys, webhook signing secrets, raw card data, or full webhook
+  payloads. Treat the Stripe event ID and payment row ID as support references.
+- Webhooks require a valid `Stripe-Signature`, use the raw body, and commit the
+  event claim with its DB side effects in one transaction.
+- Checkout endpoints are authenticated and rate-limited. The public webhook
+  has a dedicated application and nginx rate limit.
+- Run `npm audit --audit-level=high` in both `server/node-server-app` and
+  `client/react-client-app`; investigate any high or critical result before
+  enabling live payments.
+
+### Stripe test-mode end-to-end sign-off
+
+This is a manual staging check because a real Stripe test account, endpoint
+secret, and Stripe CLI login are required. Keep it in test mode and do not use
+production credentials. Start the listener and configure the printed signing
+secret as described in §9, then verify each case against the Stripe Dashboard
+and application DB/API:
+
+1. Complete a hosted Checkout with a Stripe test card. Confirm the payment is
+   pending until the verified webhook arrives, then succeeded, and only then
+   can the buyer see the event location.
+2. Cancel Checkout. Confirm the cancel page does not claim success and the
+   buyer still cannot see the paid location.
+3. Use Stripe's documented declined test card. Confirm the payment becomes
+   failed, a failure notification is recorded, and retry remains possible.
+4. Resend the same successful event with Stripe CLI. Confirm the duplicate is
+   acknowledged without a second payment transition or notification.
+5. Refund a test payment in Stripe. Confirm a partial refund preserves access
+   and a full refund changes the payment to refunded and revokes access.
+6. Attempt payment status/history lookup as a different account. Confirm the
+   foreign payment is not returned.
+
+Record the Stripe test event IDs and outcome in the issue or deployment
+checklist. The checklist remains unsigned until those live test-mode steps have
+been performed; unit tests are not a substitute for a real Stripe delivery.
