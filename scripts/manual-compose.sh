@@ -143,7 +143,7 @@ runup() {
                 --env DB_INIT_FILE:database/init/schema.sql \
                 --env-file database/local.env \
                 --network manual-meetonline-network \
-                --publish 5432:5432 \
+                --publish 54321:5432 \
                 --volume manual-meetonline-pgdata:/var/lib/postgresql \
                 --detach localhost/meetonline-database:manual
 
