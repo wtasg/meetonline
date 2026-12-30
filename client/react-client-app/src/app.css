@@ -1,10 +1,15 @@
+@import "@wtasnorg/ui/styles.css";
+
+@source "../node_modules/@wtasnorg/ui/dist";
+@source "./**/*.{js,jsx,ts,tsx}";
+
 @layer base {
     body {
         min-height: 100vh;
         width: 100%;
         background-color: var(--ui-background);
         color: var(--ui-foreground);
-        font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
     }
@@ -15,7 +20,7 @@
 }
 
 .header {
-    height: 3.5rem;
+    height: 4rem;
     background-color: var(--ui-surface);
     color: var(--ui-foreground);
     border-bottom: 1px solid var(--ui-border);

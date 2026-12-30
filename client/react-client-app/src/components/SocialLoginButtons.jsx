@@ -2,12 +2,11 @@ import { Button, Divider, Grid, Stack, Text } from "@wtasnorg/ui";
 import { triggerOAuthLoginAction } from "../actions/oauthActions";
 
 function SocialLoginButtons({ mode = "login" }) {
-    // mode can be "login" or "connect"
     const providers = [
-        { id: "google", name: "Google", color: "#DB4437" },
-        { id: "microsoft", name: "Microsoft", color: "#00A4EF" },
-        { id: "facebook", name: "Facebook", color: "#4267B2" },
-        { id: "apple", name: "Apple", color: "#000000" }
+        { id: "google", name: "Google" },
+        { id: "microsoft", name: "Microsoft" },
+        { id: "facebook", name: "Facebook" },
+        { id: "apple", name: "Apple" }
     ];
 
     const handleSocialAction = (provider) => {
@@ -15,20 +14,22 @@ function SocialLoginButtons({ mode = "login" }) {
     };
 
     return (
-        <Stack gap="sm" className="w-full">
-            <Stack direction="row" align="center" gap="sm" className="my-2">
+        <Stack gap="sm" className="w-full pt-1">
+            <div className="flex items-center gap-3">
                 <Divider className="flex-1" />
-                <Text size="sm" variant="muted">Or {mode === "login" ? "login" : "connect"} with</Text>
+                <Text size="sm" variant="muted" className="shrink-0">
+                    Or {mode === "login" ? "continue" : "connect"} with
+                </Text>
                 <Divider className="flex-1" />
-            </Stack>
-            <Grid cols={2} gap="sm">
+            </div>
+            <Grid cols={2} gap="sm" className="grid-cols-2">
                 {providers.map(p => (
                     <Button
                         key={p.id}
                         type="button"
                         priority="secondary"
+                        size="sm"
                         fullWidth
-                        style={{ borderColor: p.color }}
                         onClick={() => handleSocialAction(p.id)}
                     >
                         {p.name}

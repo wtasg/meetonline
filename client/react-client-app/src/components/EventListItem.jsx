@@ -1,13 +1,6 @@
 import { useState } from "react";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Stack, Text } from "@wtasnorg/ui";
 
-/**
- * EventListItem - Display a single event in a list
- * @param {object} props
- * @param {object} props.event - Event data (minimal or full)
- * @param {boolean} props.isAuthenticated - Whether user is authenticated
- * @param {boolean} props.isMinimal - Whether displaying minimal info only
- */
 function EventListItem({ event, isAuthenticated, isMinimal }) {
     const [isExpanded, setIsExpanded] = useState(false);
 
@@ -22,9 +15,9 @@ function EventListItem({ event, isAuthenticated, isMinimal }) {
 
     if (isMinimal || !isAuthenticated) {
         return (
-            <Card padding="sm">
-                <CardHeader>
-                    <CardTitle>{event.title}</CardTitle>
+            <Card variant="outlined" className="transition-colors hover:bg-surface-muted/50">
+                <CardHeader className="p-4">
+                    <CardTitle className="text-base">{event.title}</CardTitle>
                     <CardDescription>Created: {formatDate(event.createdAt)}</CardDescription>
                 </CardHeader>
             </Card>
@@ -32,19 +25,19 @@ function EventListItem({ event, isAuthenticated, isMinimal }) {
     }
 
     return (
-        <Card padding="sm">
+        <Card variant="outlined" className="transition-colors hover:bg-surface-muted/50">
             <CardHeader
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="clickable"
+                className="cursor-pointer p-4"
             >
                 <Stack direction="row" align="center" gap="sm">
                     <Badge variant="outline" size="sm">{isExpanded ? "-" : "+"}</Badge>
-                    <CardTitle>{event.title}</CardTitle>
+                    <CardTitle className="text-base">{event.title}</CardTitle>
                 </Stack>
                 <CardDescription>Created: {formatDate(event.createdAt)}</CardDescription>
             </CardHeader>
             {isExpanded && (
-                <CardContent>
+                <CardContent className="px-4 pb-4 pt-0">
                     <Stack gap="xs">
                         {event.description && (
                             <Text><strong>Description:</strong> {event.description}</Text>

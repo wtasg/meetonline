@@ -1,13 +1,6 @@
 import { useState } from "react";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Stack, Text } from "@wtasnorg/ui";
 
-/**
- * GroupListItem - Display a single group in a list
- * @param {object} props
- * @param {object} props.group - Group data (minimal or full)
- * @param {boolean} props.isAuthenticated - Whether user is authenticated
- * @param {boolean} props.isMinimal - Whether displaying minimal info only
- */
 function GroupListItem({ group, isAuthenticated, isMinimal }) {
     const [isExpanded, setIsExpanded] = useState(false);
 
@@ -22,9 +15,9 @@ function GroupListItem({ group, isAuthenticated, isMinimal }) {
 
     if (isMinimal || !isAuthenticated) {
         return (
-            <Card padding="sm">
-                <CardHeader>
-                    <CardTitle>{group.groupName}</CardTitle>
+            <Card variant="outlined" className="transition-colors hover:bg-surface-muted/50">
+                <CardHeader className="p-4">
+                    <CardTitle className="text-base">{group.groupName}</CardTitle>
                     <CardDescription>Created: {formatDate(group.createdAt)}</CardDescription>
                 </CardHeader>
             </Card>
@@ -32,19 +25,19 @@ function GroupListItem({ group, isAuthenticated, isMinimal }) {
     }
 
     return (
-        <Card padding="sm">
+        <Card variant="outlined" className="transition-colors hover:bg-surface-muted/50">
             <CardHeader
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="clickable"
+                className="cursor-pointer p-4"
             >
                 <Stack direction="row" align="center" gap="sm">
                     <Badge variant="outline" size="sm">{isExpanded ? "-" : "+"}</Badge>
-                    <CardTitle>{group.groupName}</CardTitle>
+                    <CardTitle className="text-base">{group.groupName}</CardTitle>
                 </Stack>
                 <CardDescription>Created: {formatDate(group.createdAt)}</CardDescription>
             </CardHeader>
             {isExpanded && (
-                <CardContent>
+                <CardContent className="px-4 pb-4 pt-0">
                     <Stack gap="xs">
                         {group.description && (
                             <Text><strong>Description:</strong> {group.description}</Text>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, Container, Input, Label, Stack } from "@wtasnorg/ui";
+import { Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Input, Label, Stack, Text } from "@wtasnorg/ui";
 import { hasUserSession } from "../utils/session";
 import { preSignupAction } from "../actions/authActions";
 import { Link } from "../components/Link";
@@ -9,14 +9,6 @@ function Signup({ onSignup }) {
     const [signup_password, set_signup_password] = useState("");
     const [signup_username, set_signup_username] = useState("");
     const [presignupError, setPresignupError] = useState("");
-
-    function updateSignupPassword(password) {
-        set_signup_password(password);
-    }
-
-    function updateSignupUsername(username) {
-        set_signup_username(username);
-    }
 
     async function onSignupLocal() {
         if (!signup_password || !signup_username) {
@@ -41,10 +33,11 @@ function Signup({ onSignup }) {
     }, []);
 
     return (
-        <Container className="p-3 flex hac vac">
-            <Card className="w-full max-w-sm">
-                <CardHeader>
-                    <CardTitle>Signup</CardTitle>
+        <div className="flex min-h-[70vh] items-center justify-center py-6">
+            <Card variant="elevated" className="w-full max-w-md">
+                <CardHeader className="space-y-1 text-center">
+                    <CardTitle className="text-2xl">Create an account</CardTitle>
+                    <CardDescription>Join MeetOnline to host and join sessions</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Stack gap="md">
@@ -56,9 +49,9 @@ function Signup({ onSignup }) {
                                 type="text"
                                 id="signup_username"
                                 name="signup_username"
-                                placeholder="Username"
+                                placeholder="Choose a username"
                                 value={signup_username}
-                                onChange={e => updateSignupUsername(e.target.value)}
+                                onChange={e => set_signup_username(e.target.value)}
                             />
                         </Stack>
 
@@ -68,9 +61,9 @@ function Signup({ onSignup }) {
                                 type="password"
                                 id="signup_password"
                                 name="signup_password"
-                                placeholder="Password"
+                                placeholder="Create a password"
                                 value={signup_password}
-                                onChange={e => updateSignupPassword(e.target.value)}
+                                onChange={e => set_signup_password(e.target.value)}
                             />
                         </Stack>
 
@@ -80,15 +73,17 @@ function Signup({ onSignup }) {
                             fullWidth
                             onClick={onSignupLocal}
                         >
-                            Signup
+                            Sign up
                         </Button>
                     </Stack>
                 </CardContent>
-                <CardFooter>
-                    <Link to="/login">login instead</Link>
+                <CardFooter className="justify-center">
+                    <Text size="sm" variant="muted">
+                        Already have an account? <Link to="/login">Login</Link>
+                    </Text>
                 </CardFooter>
             </Card>
-        </Container>
+        </div>
     );
 }
 
