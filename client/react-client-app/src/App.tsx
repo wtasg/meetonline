@@ -1,28 +1,21 @@
-import "./styles/index.css";
-
 import { useEffect } from "react";
 import { Menu } from "./features/Menu";
 import { Content } from "./features/Content";
 import { navigateTo, syncPathFromBrowser } from "./hooks/useNavigate";
 import { applyFontSize, applyFontContrast, settingsStorage } from "./utils/settings";
-import { applyThemeConfig, getStoredThemeConfig } from "./utils/theme";
 import { useSession } from "./hooks/useSession";
 import { LoadingScreen } from "./components/LoadingScreen";
 
 function App(): React.JSX.Element {
     const { loading } = useSession();
 
-    // Apply stored settings on app load
+    // Apply stored font settings on app load
     useEffect(() => {
         const storedFontSize = settingsStorage.retrieve("fontSize");
         const storedFontContrast = settingsStorage.retrieve("fontContrast");
-        const storedThemeConfig = getStoredThemeConfig();
 
         if (storedFontSize) applyFontSize(storedFontSize);
         if (storedFontContrast) applyFontContrast(storedFontContrast);
-
-        // Apply stored theme configuration
-        applyThemeConfig(storedThemeConfig);
     }, []);
 
     // Keep the app in sync with browser history navigation (back/forward
@@ -38,12 +31,12 @@ function App(): React.JSX.Element {
     }
 
     return (
-        <div className="vflex min-h-screen">
-            <header className="header flex sb vac px-3">
-                <div className="flex vac hac clickable" onClick={() => navigateTo("/")}>MeetOnline</div>
+        <div className="vflex min-h-screen bg-background text-foreground">
+            <header className="header flex sb vac px-4">
+                <div className="flex vac hac clickable font-semibold" onClick={() => navigateTo("/")}>MeetOnline</div>
                 <Menu />
             </header>
-            <main className="flex-1">
+            <main className="flex-1 p-4">
                 <Content />
             </main>
         </div>
