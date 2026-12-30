@@ -222,3 +222,117 @@ When calling `stripe.checkout.sessions.create`, always set both `client_referenc
 3. **#419 (Client):** Wire `@wtasnorg/ui` billing components, pricing fields in `Event.jsx`, return routes, and payment history in `UserAccount.jsx`.
 4. **#417 (QA/Security):** Full unit tests + Stripe test-mode E2E using Stripe CLI (`stripe listen --forward-to`).
 5. **#420 (Ops):** Env templates, startup validation, `proxy/nginx.conf` regex rewrite, test-mode → live-mode rollout runbook.
+
+---
+
+## 9. Operations Runbook (#420)
+
+### Environment variables and safe defaults
+
+`server/node-server-app/local.env` and `docker.env` are templates only. Both keep
+`STRIPE_ENABLED=false` and blank credentials by default. The server logs that
+Stripe is disabled at startup unless the flag is exactly `true` and both
+`STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are present. Missing keys while
+enabled produce a warning and leave payment endpoints returning `503` in
+development; they do not prevent local startup. In production, the same
+misconfiguration fails startup so a rollout cannot silently serve unavailable
+payment routes. `FRONTEND_URL` controls the Checkout success and cancel
+redirects. Never put real credentials in either tracked template; put
+development credentials in the gitignored `.env` and production credentials in
+the deployment secret store.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `STRIPE_ENABLED` | `false` | Explicit feature switch for payment routes. |
+| `STRIPE_SECRET_KEY` | empty | Server-side Stripe API key; use `sk_test_...` in test environments. |
+| `STRIPE_WEBHOOK_SECRET` | empty | Signing secret for the configured endpoint or Stripe CLI listener (`whsec_...`). |
+| `FRONTEND_URL` | `https://meet.online` in Docker | Checkout success and cancel redirect origin. |
+| `RATE_LIMIT_WEBHOOK_WINDOW_MS` | `60000` | Webhook application rate-limit window. |
+| `RATE_LIMIT_WEBHOOK_MAX` | `600` | Webhook requests allowed per application window. |
+
+### Local development with Stripe CLI
+
+1. Copy `server/node-server-app/local.env` to the ignored
+   `server/node-server-app/.env`. Keep `STRIPE_ENABLED=false` until a test-mode
+   Stripe account is ready. Set `STRIPE_ENABLED=true`, `STRIPE_SECRET_KEY` to
+   an `sk_test_...` key, and `FRONTEND_URL` to the local client origin.
+2. Authenticate the [Stripe CLI](https://docs.stripe.com/stripe-cli) with the
+   test account, then start the backend.
+3. Forward only the webhook types handled by this MVP. The CLI prints a
+   `whsec_...` signing secret; put that value in the ignored `.env` and restart
+   the backend so startup validation sees it.
+
+   ```sh
+   stripe listen \
+     --events checkout.session.completed,checkout.session.expired,payment_intent.payment_failed,charge.refunded \
+     --forward-to http://localhost:9006/webhooks/stripe
+   ```
+
+4. Create a paid test event and complete a hosted Checkout with a Stripe test
+   card. Confirm the webhook delivery is `200`, the payment status changes only
+   after the webhook, the event location becomes visible to the buyer, and the
+   payment appears in `/payments/history`. Confirm organiser and unpaid-user
+   access remains gated.
+5. To exercise the receiver without a full purchase, use Stripe CLI test
+   fixtures such as `stripe trigger checkout.session.completed`. A synthetic
+   fixture might not correlate to a local payment, so a `500` for an unmatched
+   event is expected; use a real test Checkout for end-to-end entitlement
+   verification.
+
+### Staging and production rollout
+
+1. Deploy with `STRIPE_ENABLED=false`; verify normal startup, health checks,
+   event browsing, and the `503` response from payment endpoints.
+2. In the Stripe test-mode Dashboard, register
+   `https://<staging-host>/api/webhooks/stripe` with these events:
+   `checkout.session.completed`, `checkout.session.expired`,
+   `payment_intent.payment_failed`, and `charge.refunded`. Store the endpoint's
+   signing secret separately from the API key.
+3. Set test-mode secrets in the staging secret store, `FRONTEND_URL` to the
+   staging client, and `STRIPE_ENABLED=true`. Restart and confirm the startup
+   log reports payments enabled. Run successful checkout, failed/expired
+   checkout, full refund, and replayed-event checks before rollout approval.
+4. For production, create a production-mode webhook endpoint first, then store
+   its `whsec_...` together with the production `sk_live_...` key. Update
+   `FRONTEND_URL` to the production origin, confirm the four event types and
+   HTTPS endpoint, deploy with the flag still false, and enable it only after
+   the release is healthy. Never reuse a test-mode signing secret in live mode.
+5. To roll back, set `STRIPE_ENABLED=false` and restart the server. This disables
+   checkout and webhook processing without changing existing payment records;
+   review any in-flight Stripe deliveries before re-enabling.
+
+### Webhook monitoring and replay
+
+Monitor application logs and edge/backend metrics for non-`2xx` responses on
+`/api/webhooks/stripe`, especially sustained `5xx` and `429` responses, and
+compare them with Stripe Dashboard webhook delivery failures. A webhook event
+claim and its payment side effects commit in the same transaction, so a `500`
+does not leave a processed claim behind. `stripe_webhook_events` is a dedupe
+record, not a payload queue or a dead-letter store. If delivery keeps failing,
+first fix the underlying configuration or database problem, then replay the
+event from the Stripe Dashboard's delivery view or with
+`stripe events resend evt_... --webhook-endpoint=we_...` for a registered
+endpoint. For local forwarding, use `stripe events resend evt_...` while
+`stripe listen` is running. Check the retried delivery and resulting payment
+row before considering recovery complete. Events that cannot be recovered from
+Stripe's available event history require manual reconciliation against the
+Stripe payment/refund record; do not insert a success state based on a browser
+redirect.
+
+### Key rotation and refunds
+
+For key rotation, create or roll the replacement key in the Stripe Dashboard,
+update the secret store, restart the backend, and verify a test transaction and
+webhook before revoking the old key. Rotate the webhook signing secret by
+updating the endpoint secret and deployment secret together; during Stripe's
+overlap window, use the Stripe endpoint's supported multiple active secrets if
+available, then remove the old secret after successful deliveries. Never print
+keys or signing secrets in deployment logs.
+
+Issue refunds from Stripe Dashboard or an authorized Stripe workflow. The
+`charge.refunded` webhook is authoritative for local state: partial refunds
+record the cumulative amount and keep access; a full refund changes status to
+`refunded` and revokes access. Verify the webhook delivery, local payment
+history, and entitlement after each refund. If a refund succeeded in Stripe but
+its webhook delivery failed, replay the event and reconcile the Stripe refund
+object with `amount_refunded_minor` before closing the incident.

@@ -15,7 +15,36 @@ const stripeRequestBreaker = createCircuitBreaker(
 );
 
 function isStripeEnabled() {
-    return process.env.STRIPE_ENABLED === "true";
+    return process.env.STRIPE_ENABLED === "true" &&
+        Boolean(process.env.STRIPE_SECRET_KEY) &&
+        Boolean(process.env.STRIPE_WEBHOOK_SECRET);
+}
+
+/**
+ * Validates the Stripe environment once during startup and reports whether
+ * payment routes can safely be enabled.
+ * @param {{ info?: Function, warn?: Function }} [logger] - Startup logger.
+ * @returns {boolean} True when Stripe is enabled and fully configured.
+ */
+function validateStripeEnvironment(logger = console) {
+    if (process.env.STRIPE_ENABLED !== "true") {
+        logger.info("Stripe payments are disabled (STRIPE_ENABLED is not true).");
+        return false;
+    }
+
+    const missing = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]
+        .filter((name) => !process.env[name]);
+    if (missing.length > 0) {
+        const message = `Stripe payments disabled: missing ${missing.join(", ")}.`;
+        logger.warn(message);
+        if (process.env.NODE_ENV === "production") {
+            throw new Error(`Invalid production Stripe configuration. ${message}`);
+        }
+        return false;
+    }
+
+    logger.info("Stripe payments are enabled.");
+    return true;
 }
 
 function getStripeClient() {
@@ -56,5 +85,6 @@ export {
     getStripeClient,
     getStripeWebhookSecret,
     isStripeEnabled,
+    validateStripeEnvironment,
     withStripeCircuitBreaker,
 };
