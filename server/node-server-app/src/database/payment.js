@@ -1,6 +1,8 @@
 import { query as dbQuery } from "./query.js";
+import { pool } from "./db.js";
 import { PaymentModel } from "../models/paymentModel.js";
 import { StripeCustomerModel } from "../models/stripeCustomerModel.js";
+import { v4 as uuidv4 } from "uuid";
 
 /**
  * Checks whether a user profile has an active succeeded payment for an event.
@@ -163,6 +165,94 @@ async function attachCheckoutSession(paymentId, sessionId, expiresAt) {
     return PaymentModel.fromDatabaseRow(res.rows[0]);
 }
 
+/**
+ * Reserves or reuses one active checkout attempt for a user/event pair.
+ * The transaction-scoped advisory lock serializes concurrent requests before
+ * a row exists; Stripe idempotency uses the returned row's stable reference.
+ * @param {{ userProfileId: string|number, eventId: string|number, amountMinor: number, currency: string }} params
+ * @returns {Promise<{ payment: PaymentModel|null, alreadyEntitled: boolean }>}
+ */
+async function reserveCheckoutPayment({ userProfileId, eventId, amountMinor, currency }) {
+    if (!pool) throw new Error("Database pool is not initialized.");
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        await client.query(
+            "SELECT pg_advisory_xact_lock(hashtextextended($1::text || ':' || $2::text, 0))",
+            [userProfileId, eventId]
+        );
+
+        const succeeded = await client.query(
+            `SELECT id FROM public.payments
+             WHERE user_profile_id = $1 AND event_id = $2 AND status = 'succeeded'
+             LIMIT 1`,
+            [userProfileId, eventId]
+        );
+        if (succeeded.rowCount > 0) {
+            await client.query("COMMIT");
+            return { payment: null, alreadyEntitled: true };
+        }
+
+        await client.query(
+            `UPDATE public.payments
+             SET status = 'expired', modified_at = CURRENT_TIMESTAMP
+             WHERE user_profile_id = $1 AND event_id = $2
+               AND status IN ('pending', 'failed')
+               AND stripe_checkout_session_expires_at <= CURRENT_TIMESTAMP`,
+            [userProfileId, eventId]
+        );
+
+        const active = await client.query(
+            `SELECT * FROM public.payments
+             WHERE user_profile_id = $1 AND event_id = $2
+               AND status IN ('pending', 'failed')
+               AND (stripe_checkout_session_expires_at IS NULL
+                    OR stripe_checkout_session_expires_at > CURRENT_TIMESTAMP)
+             ORDER BY created_at DESC
+             LIMIT 1
+             FOR UPDATE`,
+            [userProfileId, eventId]
+        );
+        if (active.rowCount > 0) {
+            await client.query("COMMIT");
+            return { payment: PaymentModel.fromDatabaseRow(active.rows[0]), alreadyEntitled: false };
+        }
+
+        const inserted = await client.query(
+            `INSERT INTO public.payments
+                (user_profile_id, event_id, client_reference_id, amount_minor, currency, status)
+             VALUES ($1, $2, $3, $4, $5, 'pending')
+             RETURNING *`,
+            [userProfileId, eventId, uuidv4(), amountMinor, currency]
+        );
+        await client.query("COMMIT");
+        return { payment: PaymentModel.fromDatabaseRow(inserted.rows[0]), alreadyEntitled: false };
+    } catch (err) {
+        try {
+            await client.query("ROLLBACK");
+        } catch (rollbackError) {
+            console.error("Failed to roll back checkout reservation", rollbackError);
+        }
+        throw err;
+    } finally {
+        client.release();
+    }
+}
+
+/**
+ * Marks an unpaid Checkout session as expired if it is still active locally.
+ * @param {string|number} paymentId - payments.id.
+ * @returns {Promise<void>}
+ */
+async function markCheckoutAttemptExpired(paymentId) {
+    await dbQuery(
+        `UPDATE public.payments
+         SET status = 'expired', modified_at = CURRENT_TIMESTAMP
+         WHERE id = $1 AND status IN ('pending', 'failed')`,
+        [paymentId]
+    );
+}
+
 export {
     hasSucceededPayment,
     getSucceededEventIdsForUser,
@@ -172,4 +262,6 @@ export {
     upsertStripeCustomer,
     createPendingPayment,
     attachCheckoutSession,
+    reserveCheckoutPayment,
+    markCheckoutAttemptExpired,
 };

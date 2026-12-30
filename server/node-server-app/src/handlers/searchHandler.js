@@ -2,6 +2,8 @@ import {
     searchAll,
 } from "../database/search.js";
 import { logSearchQuery } from "../database/search_queries.js";
+import { getSucceededEventIdsForUser } from "../database/payment.js";
+import { getUserProfileByUserId } from "../database/user_profile.js";
 import { hybridAuthMiddleware } from "../middlewares/hybridAuthMiddleware.js";
 import { searchRateLimiter } from "../middlewares/rateLimitMiddleware.js";
 
@@ -61,9 +63,21 @@ async function searchGET(req, res) {
         });
 
         // Convert to client format
+        const viewer = await getUserProfileByUserId(req.user?.userId);
+        const eventIds = results.events.map((event) => event.id);
+        const entitledEventIds = viewer?.id
+            ? await getSucceededEventIdsForUser(eventIds, viewer.id)
+            : new Set();
         const clientResults = {
             users: results.users.map(u => u.toClient()),
-            events: results.events.map(e => e.toClient()),
+            events: results.events.map((event) => event.toClient({
+                canViewLocation: Boolean(
+                    viewer?.id && (
+                        String(event.organiserId) === String(viewer.id) ||
+                        entitledEventIds.has(String(event.id))
+                    )
+                ),
+            })),
             groups: results.groups.map(g => g.toClient()),
         };
 

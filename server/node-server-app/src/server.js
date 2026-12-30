@@ -36,6 +36,7 @@ import { setupEventHandler } from "./handlers/eventHandler.js";
 import { setupSearchHandler } from "./handlers/searchHandler.js";
 import { setupNotificationHandler } from "./handlers/notificationHandler.js";
 import { setupAttendanceHandler } from "./handlers/attendanceHandler.js";
+import { setupPaymentHandler } from "./handlers/paymentHandler.js";
 import { startBatchDeletionProcessor } from "./utils/batchDeletion.js";
 
 const app = express();
@@ -62,6 +63,7 @@ app.use(helmet.noSniff());
 app.disable("x-powered-by");
 setupCorsMiddleware(app);
 app.use(compression());
+app.use("/webhooks/stripe", express.raw({ type: "application/json" }));
 app.use(express.json());
 app.use(cookieParser());
 setupPassport();
@@ -69,7 +71,7 @@ app.use(passport.initialize());
 
 // CSRF Protection - applied selectively
 // Skip CSRF for auth endpoints that users access before having a token
-const csrfExemptRoutes = ["/auth_token", "/auth_refresh", "/signup", "/csrf-token"];
+const csrfExemptRoutes = ["/auth_token", "/auth_refresh", "/signup", "/csrf-token", "/webhooks/stripe"];
 const csrfExemptPrefixes = ["/oauth/"];
 
 // Endpoint to get a CSRF token
@@ -115,6 +117,7 @@ setupEventHandler(app);
 setupSearchHandler(app);
 setupNotificationHandler(app);
 setupAttendanceHandler(app);
+setupPaymentHandler(app);
 
 // Start batch deletion processor (runs daily)
 // In production, you might want to use a dedicated cron job instead

@@ -14,6 +14,7 @@ const DEFAULT_UPLOAD_WINDOW_MS = 1 * 60 * 1000; // 1 minute
 const DEFAULT_UPLOAD_MAX_REQUESTS = 10; // requests per window
 const DEFAULT_SEARCH_WINDOW_MS = 1 * 60 * 1000; // 1 minute
 const DEFAULT_SEARCH_MAX_REQUESTS = 30; // requests per window
+const DEFAULT_WEBHOOK_MAX_REQUESTS = 600; // requests per minute, leaves room for Stripe retries
 
 /**
  * User-aware key generator for rate limiting.
@@ -54,6 +55,10 @@ function getRateLimitConfig() {
         search: {
             windowMs: parseEnvInt(process.env.RATE_LIMIT_SEARCH_WINDOW_MS, DEFAULT_SEARCH_WINDOW_MS),
             max: parseEnvInt(process.env.RATE_LIMIT_SEARCH_MAX, DEFAULT_SEARCH_MAX_REQUESTS)
+        },
+        webhook: {
+            windowMs: parseEnvInt(process.env.RATE_LIMIT_WEBHOOK_WINDOW_MS, DEFAULT_API_WINDOW_MS),
+            max: parseEnvInt(process.env.RATE_LIMIT_WEBHOOK_MAX, DEFAULT_WEBHOOK_MAX_REQUESTS)
         }
     };
 }
@@ -144,21 +149,41 @@ function createSearchRateLimiter() {
     });
 }
 
+/**
+ * Creates a webhook limiter with enough headroom for Stripe retry bursts.
+ * @returns {import('express-rate-limit').RateLimitRequestHandler} Webhook limiter.
+ */
+function createWebhookRateLimiter() {
+    const config = getRateLimitConfig();
+    return rateLimit({
+        windowMs: config.webhook.windowMs,
+        max: config.webhook.max,
+        standardHeaders: true,
+        legacyHeaders: false,
+        handler: rateLimitHandler,
+        skipSuccessfulRequests: false,
+        skipFailedRequests: false
+    });
+}
+
 // Export pre-configured rate limiters
 const authRateLimiter = createAuthRateLimiter();
 const apiRateLimiter = createApiRateLimiter();
 const uploadRateLimiter = createUploadRateLimiter();
 const searchRateLimiter = createSearchRateLimiter();
+const webhookRateLimiter = createWebhookRateLimiter();
 
 export {
     authRateLimiter,
     apiRateLimiter,
     uploadRateLimiter,
     searchRateLimiter,
+    webhookRateLimiter,
     createAuthRateLimiter,
     createApiRateLimiter,
     createUploadRateLimiter,
     createSearchRateLimiter,
+    createWebhookRateLimiter,
     getRateLimitConfig,
     userAwareKeyGenerator
 };
