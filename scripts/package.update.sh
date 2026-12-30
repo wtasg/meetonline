@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/dry-run.sh
+source "$SCRIPT_DIR/lib/dry-run.sh"
+parse_dry_run_flags "$@"
+print_mode_banner
+
 # Colors and formatting
 BLUE='\033[0;34m'
 YELLOW='\033[1;33m'
@@ -19,9 +25,9 @@ echo -e "${BLUE}${INFO}Processing Server (server/node-server-app)...${NC}"
 echo -e "${BLUE}--------------------------------------------------${NC}"
 cd server/node-server-app || exit
 echo -e "${BLUE}${INFO}Updating packages...${NC}"
-npm update --save
+run_cmd npm update --save
 echo -e "${BLUE}${INFO}Auditing packages...${NC}"
-npm audit
+run_cmd npm audit
 SERVER_EXIT_CODE=$?
 
 # Client
@@ -30,9 +36,9 @@ echo -e "${BLUE}${INFO}Processing Client (client/react-client-app)...${NC}"
 echo -e "${BLUE}--------------------------------------------------${NC}"
 cd ../../client/react-client-app || exit
 echo -e "${BLUE}${INFO}Updating packages...${NC}"
-npm update --save
+run_cmd npm update --save
 echo -e "${BLUE}${INFO}Auditing packages...${NC}"
-npm audit
+run_cmd npm audit
 CLIENT_EXIT_CODE=$?
 
 echo -e "${BLUE}--------------------------------------------------${NC}"

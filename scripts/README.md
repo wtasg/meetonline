@@ -2,6 +2,17 @@
 
 This directory contains utility scripts for the **meetonline** project.
 
+> **Safe by default:** All scripts default to `--dry-run` mode and print the commands they would run without making changes. Pass `--execute` to actually execute them. Passing both `--dry-run` and `--execute` exits with an error.
+
+```bash
+# Preview actions (default)
+./scripts/package.update.sh
+./scripts/package.update.sh --dry-run
+
+# Actually execute
+./scripts/package.update.sh --execute
+```
+
 ## Script Overview
 
 | Script | Description |

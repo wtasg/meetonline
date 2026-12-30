@@ -6,6 +6,12 @@ set -o nounset
 set -o pipefail
 # set -o xtrace # disabled in production
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/dry-run.sh
+source "$SCRIPT_DIR/lib/dry-run.sh"
+parse_dry_run_flags "$@"
+print_mode_banner
+
 ## CLI params
 clean_flag=false
 build_flag=false
@@ -29,24 +35,24 @@ did_shutdown_db=false
 ## function for cleaning up the running containers
 cleanup() {
 
-    docker stop manual-meetonline-client-dev meetonline-client meetonline-server meetonline-database || true
-    docker rm manual-meetonline-client-dev meetonline-client meetonline-server meetonline-database || true
+    run_cmd docker stop manual-meetonline-client-dev meetonline-client meetonline-server meetonline-database || true
+    run_cmd docker rm manual-meetonline-client-dev meetonline-client meetonline-server meetonline-database || true
 
     ! $no_db_flag && {
-        docker stop manual-meetonline-database manual-meetonline-adminer || true
-        docker rm manual-meetonline-database manual-meetonline-adminer || true
-        docker volume rm manual-meetonline-pgdata || true
+        run_cmd docker stop manual-meetonline-database manual-meetonline-adminer || true
+        run_cmd docker rm manual-meetonline-database manual-meetonline-adminer || true
+        run_cmd docker volume rm manual-meetonline-pgdata || true
         did_shutdown_db=true
     } || true
 
     ! $no_server_flag && {
-        docker stop manual-meetonline-server || true
-        docker rm manual-meetonline-server || true
+        run_cmd docker stop manual-meetonline-server || true
+        run_cmd docker rm manual-meetonline-server || true
     } || true
 
     ! $no_client_flag && {
-        docker stop manual-meetonline-client || true
-        docker rm manual-meetonline-client || true
+        run_cmd docker stop manual-meetonline-client || true
+        run_cmd docker rm manual-meetonline-client || true
     } || true
 }
 
@@ -59,7 +65,7 @@ buildup() {
             return 1
         }
 
-        docker build \
+        run_cmd docker build \
             --no-cache \
             --tag localhost/meetonline-database:manual \
             --file database/manual.Dockerfile database
@@ -72,7 +78,7 @@ buildup() {
             return 1
         }
 
-        docker build \
+        run_cmd docker build \
             --tag localhost/meetonline-server:manual \
             --file server/node-server-app/manual.Dockerfile server/node-server-app/
 
@@ -85,7 +91,7 @@ buildup() {
             return 1
         }
 
-        docker build \
+        run_cmd docker build \
             --build-arg ENV_FILE=local.env \
             --tag localhost/meetonline-client:manual \
             --file client/react-client-app/manual.Dockerfile client/react-client-app/
@@ -95,6 +101,17 @@ buildup() {
 
 ## function for running the images
 runup() {
+    if $DRY_RUN; then
+        echo "[dry-run] docker network create manual-meetonline-network (if missing)"
+        ! $no_db_flag && {
+            echo "[dry-run] docker volume create manual-meetonline-pgdata (if missing)"
+            echo "[dry-run] docker run --name manual-meetonline-database ... localhost/meetonline-database:manual"
+            echo "[dry-run] docker run --name manual-meetonline-adminer ... adminer"
+        } || true
+        ! $no_server_flag && echo "[dry-run] docker run --name manual-meetonline-server ... localhost/meetonline-server:manual" || true
+        ! $no_client_flag && echo "[dry-run] docker run --name manual-meetonline-client ... localhost/meetonline-client:manual" || true
+        return 0
+    fi
 
     netcreated=false
     if docker network inspect manual-meetonline-network >/dev/null 2>&1; then
@@ -169,12 +186,12 @@ runup() {
 }
 
 usage() {
-    echo "Usage: $0 [--clean | -c] [--build | -b] [--run | -r] [--all | -a] [--no-db] [--no-server] [--no-client]"
+    echo "Usage: $0 [--dry-run | --execute] [--clean | -c] [--build | -b] [--run | -r] [--all | -a] [--no-db] [--no-server] [--no-client]"
     exit 1
 }
 
 ## EXECECUTION
-for arg in "$@"; do
+for arg in "${REMAINING_ARGS[@]+"${REMAINING_ARGS[@]}"}"; do
     case "$arg" in
     -c | --clean) clean_flag=true ;;
     -b | --build) build_flag=true ;;

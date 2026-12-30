@@ -6,6 +6,12 @@
 
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/dry-run.sh
+source "$SCRIPT_DIR/lib/dry-run.sh"
+parse_dry_run_flags "$@"
+print_mode_banner
+
 # Colors
 BLUE='\033[0;34m'
 GREEN='\033[0;32m'
@@ -33,6 +39,12 @@ LAST_COMMIT_MSG=$(git log -1 --format="%s")
 OUTPUT_FILE="${CHANGES_DIR}/ChangeSet-${CURRENT_BRANCH}-${PREVIOUS_COMMIT}-${DATE}-${TIME}.md"
 
 echo -e "${BLUE}ℹ️  Generating ChangeSet from last commit '${LAST_COMMIT}' (previous: ${PREVIOUS_COMMIT})${NC}"
+
+if $DRY_RUN; then
+    echo "[dry-run] mkdir -p \"${CHANGES_DIR}\""
+    echo "[dry-run] Write ChangeSet markdown to \"${OUTPUT_FILE}\""
+    exit 0
+fi
 
 # Create changes directory if it doesn't exist
 mkdir -p "${CHANGES_DIR}"

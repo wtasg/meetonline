@@ -11,6 +11,11 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/dry-run.sh
+source "$SCRIPT_DIR/lib/dry-run.sh"
+parse_dry_run_flags "$@"
+print_mode_banner
+
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 CLIENT_DIR="$PROJECT_ROOT/client/react-client-app"
 CLIENT_CONTAINER="manual-meetonline-client"
@@ -21,6 +26,18 @@ E2E_IMAGE_NAME="meetonline-e2e:latest"
 
 # Cache duration: 30 days in seconds
 CACHE_DURATION_SECONDS=$((30 * 24 * 60 * 60))
+
+if $DRY_RUN; then
+    echo "[dry-run] $SCRIPT_DIR/manual-compose.sh --dry-run --clean"
+    echo "[dry-run] docker stop/rm $CLIENT_CONTAINER"
+    echo "[dry-run] Check/generate certificates via $SCRIPT_DIR/make.certs.sh --dry-run"
+    echo "[dry-run] docker build -t $BASE_IMAGE_NAME -f $CLIENT_DIR/e2e-base.Dockerfile $CLIENT_DIR (if missing or older than 30 days)"
+    echo "[dry-run] docker compose -f compose.yml -f compose.e2e.yml build e2e (if missing or package files changed)"
+    echo "[dry-run] docker compose -f compose.yml -f compose.e2e.yml up -d server database"
+    echo "[dry-run] docker compose -f compose.yml -f compose.e2e.yml run --rm e2e"
+    echo "[dry-run] docker compose -f compose.yml -f compose.e2e.yml down --remove-orphans"
+    exit 0
+fi
 
 cleanup() {
     echo "ℹ️  Stopping client container..."
@@ -33,7 +50,7 @@ cd "$PROJECT_ROOT"
 
 # Clean up any existing containers first
 echo "ℹ️  Cleaning up existing containers..."
-"$SCRIPT_DIR/manual-compose.sh" --clean
+"$SCRIPT_DIR/manual-compose.sh" --execute --clean
 
 # Stop client container if already running
 echo "ℹ️  Stopping any existing client container..."
@@ -46,7 +63,7 @@ docker rm "$CLIENT_CONTAINER" >/dev/null 2>&1 || true
 echo "ℹ️  Checking certificates..."
 if [ ! -f "$CLIENT_DIR/.cert/cert.pem" ] || [ ! -f "$CLIENT_DIR/.cert/key.pem" ]; then
     echo "ℹ️  Certificates not found. Generating..."
-    "$SCRIPT_DIR/make.certs.sh"
+    "$SCRIPT_DIR/make.certs.sh" --execute
 else
     echo "ℹ️  Certificates found."
 fi
