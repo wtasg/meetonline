@@ -42,9 +42,13 @@ run_cmd npm audit
 CLIENT_EXIT_CODE=$?
 
 echo -e "${BLUE}--------------------------------------------------${NC}"
-echo -e "${BLUE}${INFO}Update and Audit Complete.${NC}"
+if $DRY_RUN; then
+    echo -e "${BLUE}[dry-run] Update and audit skipped (no commands executed).${NC}"
+else
+    echo -e "${BLUE}${INFO}Update and Audit Complete.${NC}"
 
-if [ $SERVER_EXIT_CODE -ne 0 ] || [ $CLIENT_EXIT_CODE -ne 0 ]; then
-    echo -e "${YELLOW}${WARN}Warning: audit found issues (or other errors occurred).${NC}"
-    # We don't exit with error here to ensure both run, but we warn at the end.
+    if [ $SERVER_EXIT_CODE -ne 0 ] || [ $CLIENT_EXIT_CODE -ne 0 ]; then
+        echo -e "${YELLOW}${WARN}Warning: audit found issues (or other errors occurred).${NC}"
+        # We don't exit with error here to ensure both run, but we warn at the end.
+    fi
 fi

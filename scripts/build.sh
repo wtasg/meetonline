@@ -36,7 +36,9 @@ run_cmd npm run build
 CLIENT_EXIT_CODE=$?
 
 echo -e "${BLUE}--------------------------------------------------${NC}"
-if [ $SERVER_EXIT_CODE -eq 0 ] && [ $CLIENT_EXIT_CODE -eq 0 ]; then
+if $DRY_RUN; then
+    echo -e "${BLUE}[dry-run] Build skipped (no commands executed).${NC}"
+elif [ $SERVER_EXIT_CODE -eq 0 ] && [ $CLIENT_EXIT_CODE -eq 0 ]; then
     echo -e "${GREEN}${SUCCESS}Build complete.${NC}"
 else
     echo -e "${BLUE}Build finished with errors.${NC}"

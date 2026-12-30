@@ -213,8 +213,12 @@ for arg in "${REMAINING_ARGS[@]+"${REMAINING_ARGS[@]}"}"; do
     esac
 done
 
-# If no flags, default to --all
+# Validate that at least one action flag was specified
 if ! $clean_flag && ! $build_flag && ! $run_flag; then
+    if ! $DRY_RUN; then
+        echo "Error: at least one action flag (--clean, --build, --run, or --all) is required with --execute." >&2
+        usage
+    fi
     clean_flag=true
     build_flag=true
     run_flag=true

@@ -36,7 +36,9 @@ run_cmd npm ci
 CLIENT_EXIT_CODE=$?
 
 echo -e "${BLUE}--------------------------------------------------${NC}"
-if [ $SERVER_EXIT_CODE -eq 0 ] && [ $CLIENT_EXIT_CODE -eq 0 ]; then
+if $DRY_RUN; then
+    echo -e "${BLUE}[dry-run] Clean install skipped (no commands executed).${NC}"
+elif [ $SERVER_EXIT_CODE -eq 0 ] && [ $CLIENT_EXIT_CODE -eq 0 ]; then
     echo -e "${GREEN}${SUCCESS}Clean install complete.${NC}"
 else
     echo -e "${BLUE}Install finished with errors.${NC}"
