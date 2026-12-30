@@ -17,7 +17,14 @@ const location = new Storage(["local"]);
  */
 const settings = new Storage(["local"]);
 
-const existingLocation = location?.retrieve("path") ?? "/";
+// Prefer the actual URL over the persisted path when the app is opened at a
+// non-root URL (e.g. after a browser back/forward followed by a reload), so
+// the rendered view always matches the address bar. The persisted path is
+// only used as a fallback when landing on the root URL.
+const urlPath = typeof window !== "undefined" && window.location?.pathname && window.location.pathname !== "/"
+    ? window.location.pathname + (window.location.hash || "")
+    : null;
+const existingLocation = urlPath ?? location?.retrieve("path") ?? "/";
 location.store("path", existingLocation);
 
 /**
