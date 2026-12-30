@@ -189,7 +189,7 @@ When calling `stripe.checkout.sessions.create`, always set both `client_referenc
 |---|---|---|---|
 | `checkout.session.completed` / `checkout.session.expired` | `stripe_checkout_session_id` (`session.id`) | `session.client_reference_id` | Persist `stripe_payment_intent_id` when present |
 | `payment_intent.payment_failed` | `stripe_payment_intent_id` (`pi.id`) | `pi.metadata.client_reference_id` | Persist `stripe_payment_intent_id` (`pi.id`) |
-| `charge.refunded` | `stripe_payment_intent_id` (`charge.payment_intent`) | `charge.metadata.client_reference_id` | Update `amount_refunded_minor`; transition to `refunded` only on full refund |
+| `charge.refunded` | `stripe_payment_intent_id` (`charge.payment_intent`) | Retrieve `stripe.paymentIntents.retrieve(charge.payment_intent)` and match `pi.metadata.client_reference_id` | Persist `stripe_payment_intent_id` if missing; update `amount_refunded_minor`; transition to `refunded` only on full refund |
 
 ---
 
